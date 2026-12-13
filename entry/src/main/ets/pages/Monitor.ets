@@ -1,20 +1,98 @@
-import { Server } from  '../tools/server'
+// Monitor.ets — 门锁监控
+// 摄像头区 + 开锁记录（TCP 回调动态刷新）
+import { Server, TcpState, IoTDeviceData } from '../tools/server'
+import { TcpConnectPanel } from './components/TcpConnectPanel'
 
+const MAX_RECORDS = 50; // 最多保留 50 条开锁记录
+
+interface LockRecord {
+  method: string;
+  result: string;
+  time: string;
+}
 
 @Entry
 @Component
 export default struct Monitors {
   @State cameraImage: Resource = $r('app.media.ic_lock_closed') // 默认摄像头图片
-  // @State lockRecords: Array<LockRecord> = [
-  //   { method: 'NFC', result: '成功', time: '2023-05-15 10:30:22' },
-  //   { method: '人脸识别', result: '失败', time: '2023-05-15 10:28:15' },
-  //   { method: 'APP远程', result: '成功', time: '2023-05-15 09:45:33' },
-  //   { method: 'NFC', result: '成功', time: '2023-05-15 09:30:12' },
-  //   { method: '人脸识别', result: '成功', time: '2023-05-15 08:15:42' }
-  // ]
+  @State lockRecords: Array<LockRecord> = [] // 开锁记录
+  @State rece: string = '未连接'
 
-  @State rece : string = '未连接'
-  @State TCP: Server = new Server()
+  private TCP: Server = new Server()
+  private pollTimer: number = -1
+
+  aboutToAppear(): void {
+    this.TCP.setOnTcpData((raw: string, deviceData: IoTDeviceData) => {
+      this.rece = raw
+      this.addLockRecord(deviceData)
+    })
+  }
+
+  aboutToDisappear(): void {
+    this.stopPolling()
+    this.TCP.setOnTcpData(null)
+    this.TCP.disconnect()
+  }
+
+  // 根据上报数据生成开锁记录: "设备名,方式码,结果码,..."
+  private addLockRecord(deviceData: IoTDeviceData): void {
+    const methodCode = this.TCP.parseNumber(this.TCP.getDeviceData(deviceData, 0) ?? '') ?? -1
+    const resultCode = this.TCP.parseNumber(this.TCP.getDeviceData(deviceData, 1) ?? '') ?? 1
+
+    let method = '传感器上报'
+    if (methodCode === 1) {
+      method = 'NFC'
+    } else if (methodCode === 2) {
+      method = '人脸识别'
+    } else if (methodCode === 3) {
+      method = 'APP远程'
+    } else if (methodCode === 4) {
+      method = '密码'
+    } else if (methodCode === 5) {
+      method = '指纹'
+    }
+
+    const record: LockRecord = {
+      method: method,
+      result: resultCode === 1 ? '成功' : '失败',
+      time: this.formatTime(Date.now())
+    }
+    this.lockRecords.unshift(record)
+    if (this.lockRecords.length > MAX_RECORDS) {
+      this.lockRecords.pop()
+    }
+
+    if (record.result === '成功') {
+      this.cameraImage = $r('app.media.lock_open_fill')
+    } else {
+      this.cameraImage = $r('app.media.ic_lock_closed')
+    }
+  }
+
+  private formatTime(ts: number): string {
+    const d = new Date(ts)
+    const pad = (n: number): string => (n < 10 ? '0' + n.toString() : n.toString())
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ` +
+      `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`
+  }
+
+  private startPolling(): void {
+    this.stopPolling()
+    this.pollTimer = setInterval(() => {
+      if (this.TCP.connectionStatus === TcpState.CONNECTED) {
+        this.TCP.sendData('1') // 查询门锁状态
+      } else {
+        this.stopPolling()
+      }
+    }, 5000)
+  }
+
+  private stopPolling(): void {
+    if (this.pollTimer !== -1) {
+      clearInterval(this.pollTimer)
+      this.pollTimer = -1
+    }
+  }
 
   build() {
     Column() {
@@ -35,16 +113,14 @@ export default struct Monitors {
       .width('100%')
       .padding(16)
       .justifyContent(FlexAlign.Start)
-      // 顶部摄像头画面 (占20%高度)
 
-
+      // 顶部摄像头画面
       Stack() {
         Image(this.cameraImage)
           .width('100%')
           .height('100%')
           .objectFit(ImageFit.Cover)
 
-        // 可以添加摄像头状态信息
         Text('实时监控中...')
           .fontSize(12)
           .fontColor(Color.White)
@@ -58,105 +134,90 @@ export default struct Monitors {
       .width('100%')
       .margin({ bottom: 10 })
 
+      // 开锁记录
+      Column() {
+        Row() {
+          Text('开锁记录')
+            .fontSize(16)
+            .fontWeight(FontWeight.Bold)
+            .fontColor($r('app.color.jet_black'))
+            .layoutWeight(1)
+          Text(this.lockRecords.length + ' 条')
+            .fontSize(12)
+            .fontColor($r('app.color.jet_black'))
+        }
+        .width('100%')
+        .margin({ bottom: 8 })
 
-      // 开锁记录表格
-      // List({ space: 10 }) {
-      //   ForEach(this.lockRecords, (item: LockRecord) => {
-      //     ListItem() {
-      //       Row() {
-      //         // 开锁方式列
-      //         Text(item.method)
-      //           .width('30%')
-      //           .textAlign(TextAlign.Start)
-      //           .fontSize(14)
-      //
-      //         // 开锁结果列
-      //         Text(item.result)
-      //           .width('30%')
-      //           .textAlign(TextAlign.Center)
-      //           .fontSize(14)
-      //           .fontColor(item.result === '成功' ? '#00FF00' : '#FF0000')
-      //
-      //         // 开锁时间列
-      //         Text(item.time)
-      //           .width('40%')
-      //           .textAlign(TextAlign.End)
-      //           .fontSize(12)
-      //       }
-      //       .width('100%')
-      //       .padding(10)
-      //       .backgroundColor('#F5F5F5')
-      //       .borderRadius(8)
-      //     }
-      //   });
-      // }
-      // .width('100%')
-      // .height('80%')
-      // .divider({ strokeWidth: 1, color: '#EEE' })
-      // .scrollBar(BarState.Off)
+        if (this.lockRecords.length === 0) {
+          Text('暂无开锁记录，连接设备后自动刷新')
+            .fontSize(13)
+            .fontColor(Color.Gray)
+            .margin({ top: 20, bottom: 20 })
+        } else {
+          List({ space: 8 }) {
+            ForEach(this.lockRecords, (item: LockRecord, index: number) => {
+              ListItem() {
+                Row() {
+                  // 开锁方式
+                  Text(item.method)
+                    .width('30%')
+                    .textAlign(TextAlign.Start)
+                    .fontSize(14)
+                    .fontColor($r('app.color.jet_black'))
 
+                  // 开锁结果
+                  Text(item.result)
+                    .width('30%')
+                    .textAlign(TextAlign.Center)
+                    .fontSize(14)
+                    .fontColor(item.result === '成功' ? '#00A000' : '#E00000')
 
-
-        Text("检测到：" + this.TCP.connectionStatus)
-          .fontSize(16)
-          .fontColor(Color.Black)
-          .margin({ right: 8 })
-
-        TextInput({ placeholder: '在这里输入 IP 地址' })
-          .width('90%')
-          .height(40)
-          .margin({ top: 10 })
-          .onChange((value: string) => {
-            this.TCP.tcpAddress = value;
-          });
-        Text('请输入目标端口号:')
-          .fontSize(16)
-          .margin({ top: 10 });
-        TextInput({ placeholder: '在这里输入端口号' })
-          .width('90%')
-          .height(40)
-          .margin({ top: 10 })
-          .onChange((value: string) => {
-            const port = parseInt(value, 10);
-            if (!isNaN(port)) {
-              this.TCP.tcpPort = port;
-            } else {
-              console.error('输入的端口号无效');
-            }
-          });
-        Button('连接')
-          .width('40%')
-          .height(40)
-          .margin({ top: 10 })
-          .onClick(async () => { // 将回调函数改为 async 函数
-            this.TCP.TCPServer();
-            let intervalId = setInterval(async () => {
-              if (this.TCP.connectionStatus === '连接到目标设备成功') {
-                this.TCP.inputText = "1";
-                this.TCP.sendData();
-                console.log("发送");
-                this.rece = this.TCP.mass;
-              } else {
-                clearInterval(intervalId); // 当连接状态改变时，清除定时器
+                  // 开锁时间
+                  Text(item.time)
+                    .width('40%')
+                    .textAlign(TextAlign.End)
+                    .fontSize(12)
+                    .fontColor($r('app.color.jet_black'))
+                }
+                .width('100%')
+                .padding(10)
+                .backgroundColor('#F5F5F5')
+                .borderRadius(8)
               }
-            }, 5000);
-          });
+            }, (item: LockRecord, index: number) => item.time + '_' + index.toString())
+          }
+          .width('100%')
+          .height(200)
+          .scrollBar(BarState.Off)
+        }
+      }
+      .width('90%')
+      .padding(12)
+      .backgroundColor(Color.White)
+      .borderRadius(12)
 
-        Text('\n'+this.rece)
-          .fontSize(22)
-          .fontColor(Color.Black)
-          .margin({ right: 8 })
+      Text('最近上报: ' + this.rece)
+        .fontSize(12)
+        .fontColor($r('app.color.jet_black'))
+        .margin({ top: 10 })
 
+      // TCP 连接面板
+      TcpConnectPanel({
+        server: this.TCP,
+        onConnected: () => {
+          this.startPolling()
+          this.TCP.sendData('1')
+        },
+        onDisconnected: () => {
+          this.stopPolling()
+        }
+      })
+      .margin({ top: 10, bottom: 20 })
     }
     .width('100%')
     .height('100%')
-    .padding(10)
     .backgroundColor($r('app.color.olive_green'))
+    .alignItems(HorizontalAlign.Center)
   }
-}
-
-interface LockRecord {
-  method: string;
-  result: string;
-  time: string;
 }

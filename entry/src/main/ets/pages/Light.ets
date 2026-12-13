@@ -1,5 +1,6 @@
 // Light.ets — 灯光控制（原 test2 功能合并，含 Socket 发送与频率控制）
-import { Server } from '../tools/server';
+import { Server, TcpState } from '../tools/server';
+import { TcpConnectPanel } from './components/TcpConnectPanel';
 
 @Entry
 @Component
@@ -35,13 +36,6 @@ struct Light {
       }
       .width('100%')
       .padding(16)
-
-      Text('Socket 连接状态:')
-        .fontSize(16)
-        .margin({ top: 10 });
-      Text(this.TCP.connectionStatus)
-        .fontSize(14)
-        .margin({ top: 5 });
 
       // 开关按钮
       Row() {
@@ -151,28 +145,12 @@ struct Light {
       .borderRadius(12)
       .width('90%')
 
-      TextInput({ placeholder: '在这里输入 IP 地址' })
-        .width('90%')
-        .height(40)
-        .margin({ top: 10 })
-        .onChange((value: string) => {
-          this.TCP.tcpAddress = value;
-        });
-      Text('请输入目标端口号:')
-        .fontSize(16)
-        .margin({ top: 10 });
-      TextInput({ placeholder: '在这里输入端口号' })
-        .width('90%')
-        .height(40)
-        .margin({ top: 10 })
-        .onChange((value: string) => {
-          const port = parseInt(value, 10);
-          if (!isNaN(port)) {
-            this.TCP.tcpPort = port;
-          } else {
-            console.error('输入的端口号无效');
-          }
-        });
+      // TCP 连接面板
+      TcpConnectPanel({
+        server: this.TCP
+      })
+      .margin({ top: 12 })
+
       Text('请输入要发送的信息:')
         .fontSize(16)
         .margin({ top: 10 });
@@ -193,13 +171,6 @@ struct Light {
       Text(this.TCP.sendResult)
         .fontSize(14)
         .margin({ top: 10 });
-      Button('重连')
-        .width('40%')
-        .height(40)
-        .margin({ top: 10 })
-        .onClick(() => {
-          this.TCP.TCPServer();
-        });
     }
     .width('100%')
     .height('100%')
@@ -209,7 +180,7 @@ struct Light {
   // 发送亮度值的 Socket 信息
   sendBrightnessValueOverSocket(value: number) {
     // 确保已经连接到服务器
-    if (this.TCP.connectionStatus === '连接到目标设备成功') {
+    if (this.TCP.connectionStatus === TcpState.CONNECTED) {
       // 确保发送的值在 0 - 100 范围内
       const validValue = Math.min(100, Math.max(0, value));
       // 设置要发送的数据，这里将亮度值转换为字符串发送

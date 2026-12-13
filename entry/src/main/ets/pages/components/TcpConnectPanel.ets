@@ -1,0 +1,116 @@
+// components/TcpConnectPanel.ets — 可复用 TCP 连接面板
+// 封装 IP/端口输入、连接/断开按钮与状态展示，统一管理连接状态
+import { Server, TcpState } from '../../tools/server';
+
+@Component
+export struct TcpConnectPanel {
+  server: Server = new Server(); // 由父组件传入
+  onConnected: () => void = () => {
+  };
+  onDisconnected: () => void = () => {
+  };
+  @State statusText: string = TcpState.DISCONNECTED;
+  @State addressInput: string = '';
+  @State portInput: string = '';
+
+  aboutToAppear(): void {
+    this.server.setOnStatusChange((status: string) => {
+      this.statusText = status;
+      if (status === TcpState.CONNECTED) {
+        this.onConnected();
+      } else if (status === TcpState.DISCONNECTED || status.startsWith(TcpState.ERROR)) {
+        this.onDisconnected();
+      }
+    });
+    this.statusText = this.server.connectionStatus;
+  }
+
+  aboutToDisappear(): void {
+    this.server.setOnStatusChange(null);
+  }
+
+  private connect(): void {
+    const port = parseInt(this.portInput, 10);
+    if (!this.addressInput || isNaN(port)) {
+      this.statusText = TcpState.ERROR + ': 请输入IP和端口';
+      return;
+    }
+    this.server.TCPServer(this.addressInput, port);
+  }
+
+  private disconnect(): void {
+    this.server.disconnect();
+  }
+
+  private isConnectedNow(): boolean {
+    return this.statusText === TcpState.CONNECTED;
+  }
+
+  build() {
+    Column() {
+      Row() {
+        Row()
+          .width(10)
+          .height(10)
+          .borderRadius(5)
+          .backgroundColor(this.isConnectedNow() ? Color.Green : Color.Gray)
+          .margin({ right: 8 })
+
+        Text('连接状态: ' + this.statusText)
+          .fontSize(14)
+          .fontColor($r('app.color.jet_black'))
+          .layoutWeight(1)
+          .maxLines(1)
+          .textOverflow({ overflow: TextOverflow.Ellipsis })
+      }
+      .width('100%')
+      .margin({ bottom: 10 })
+
+      Row() {
+        TextInput({ placeholder: 'IP 地址' })
+          .layoutWeight(3)
+          .height(40)
+          .fontSize(14)
+          .onChange((value: string) => {
+            this.addressInput = value;
+          })
+
+        TextInput({ placeholder: '端口' })
+          .layoutWeight(1)
+          .height(40)
+          .fontSize(14)
+          .margin({ left: 8 })
+          .onChange((value: string) => {
+            this.portInput = value;
+          })
+      }
+      .width('100%')
+
+      if (this.isConnectedNow()) {
+        Button('断开连接')
+          .width('60%')
+          .height(38)
+          .fontSize(14)
+          .margin({ top: 10 })
+          .backgroundColor($r('app.color.forest_green'))
+          .onClick(() => {
+            this.disconnect();
+          })
+      } else {
+        Button('连接')
+          .width('60%')
+          .height(38)
+          .fontSize(14)
+          .margin({ top: 10 })
+          .backgroundColor($r('app.color.forest_green'))
+          .onClick(() => {
+            this.connect();
+          })
+      }
+    }
+    .padding(16)
+    .backgroundColor(Color.White)
+    .borderRadius(12)
+    .width('90%')
+  }
+}

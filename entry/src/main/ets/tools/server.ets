@@ -72,6 +72,10 @@ export class Server {
   // ---- 事件系统 ----
   private eventListeners: Map<string, EventListener[]> = new Map();
 
+  // ---- 便捷回调（单槽，页面级使用）----
+  private tcpDataCallback: ((raw: string, deviceData: IoTDeviceData) => void) | null = null;
+  private statusCallback: ((status: string) => void) | null = null;
+
   // ---- 对外只读状态 ----
   get connectionStatus(): string {
     return this._connectionStatus;
@@ -127,7 +131,18 @@ export class Server {
   /** 更新连接状态并通知 */
   private setConnectionStatus(status: string): void {
     this._connectionStatus = status;
+    this.statusCallback?.(status);
     this.emit(ConnectionEvent.STATE_CHANGE, status);
+  }
+
+  /** 注册 TCP 数据回调（传 null 清除） */
+  setOnTcpData(callback: ((raw: string, deviceData: IoTDeviceData) => void) | null): void {
+    this.tcpDataCallback = callback;
+  }
+
+  /** 注册连接状态回调（传 null 清除） */
+  setOnStatusChange(callback: ((status: string) => void) | null): void {
+    this.statusCallback = callback;
   }
 
   // ==================== Socket 工厂 ====================
@@ -313,6 +328,7 @@ export class Server {
 
         // 解析为结构化数据
         const deviceData = this.parseDeviceData(decodedMessage);
+        this.tcpDataCallback?.(decodedMessage, deviceData);
         this.emit(ConnectionEvent.DATA_RECEIVED, decodedMessage, deviceData);
 
         // 心跳响应检测
