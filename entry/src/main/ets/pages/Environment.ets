@@ -1,7 +1,8 @@
 // Environment.ets — 环境监测
-// TCP 实时数据联动 + 温湿度趋势图（Canvas 自绘）
+// TCP 实时数据联动 + 温湿度趋势图（Canvas 自绘）+ 场景自动化规则评估
 import { Server, TcpState, IoTDeviceData } from '../tools/server'
 import { TcpConnectPanel } from './components/TcpConnectPanel'
+import { evaluateSceneRules } from '../tools/AppModels'
 
 const MAX_HISTORY = 30; // 趋势图最多保留 30 个采样点
 
@@ -34,6 +35,8 @@ export default struct Environment {
         this.pushHistory(this.historyHumidity, humidity)
       }
       this.drawChart()
+      // 评估场景自动化规则（温度/湿度条件触发动作指令）
+      evaluateSceneRules(this.TCP, this.indoorTemp, this.indoorHumidity)
     })
   }
 

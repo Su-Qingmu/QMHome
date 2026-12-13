@@ -1,6 +1,8 @@
 // Light.ets — 灯光控制（原 test2 功能合并，含 Socket 发送与频率控制）
+// 亮度/色温/开关状态通过 Preferences 持久化，重新进入自动恢复
 import { Server, TcpState } from '../tools/server';
 import { TcpConnectPanel } from './components/TcpConnectPanel';
+import { prefUtil, PrefKeys } from '../tools/PreferencesUtil';
 
 @Entry
 @Component
@@ -12,6 +14,28 @@ struct Light {
   @State TCP: Server = new Server();
   private lastSendTime: number = 0; // 记录上次发送数据的时间
   private sendInterval: number = 200; // 发送间隔，200ms 即每秒 5 次
+
+  aboutToAppear(): void {
+    this.restorePreferences();
+  }
+
+  /** 恢复上次的灯光偏好 */
+  private async restorePreferences(): Promise<void> {
+    const savedBright = await prefUtil.getNumber(PrefKeys.LIGHT_LAST_BRIGHTNESS, 80);
+    const savedTemp = await prefUtil.getNumber(PrefKeys.LIGHT_LAST_TEMPERATURE, 50);
+    const savedOn = await prefUtil.getBoolean(PrefKeys.LIGHT_POWER_STATE, false);
+    this.lastBright = savedBright;
+    this.temperature = savedTemp;
+    this.isOn = savedOn;
+    this.bright = savedOn ? savedBright : 0;
+  }
+
+  /** 持久化当前灯光偏好 */
+  private persistPreferences(): void {
+    prefUtil.setNumber(PrefKeys.LIGHT_LAST_BRIGHTNESS, this.lastBright);
+    prefUtil.setNumber(PrefKeys.LIGHT_LAST_TEMPERATURE, this.temperature);
+    prefUtil.setBoolean(PrefKeys.LIGHT_POWER_STATE, this.isOn);
+  }
 
   build() {
     Column() {
@@ -49,6 +73,7 @@ struct Light {
               this.lastBright = this.bright;
               this.bright = 0;
             }
+            this.persistPreferences();
             // 开关状态改变时发送亮度值
             this.sendBrightnessValueOverSocket(this.bright);
           })
@@ -78,6 +103,7 @@ struct Light {
             .onChange((value: number) => {
               this.bright = value;
               this.lastBright = value;
+              this.persistPreferences();
               // 控制发送频率
               const currentTime = Date.now();
               if (currentTime - this.lastSendTime >= this.sendInterval) {
@@ -125,6 +151,7 @@ struct Light {
             .selectedColor($r('app.color.forest_green'))
             .onChange((value: number) => {
               this.temperature = value;
+              this.persistPreferences();
             })
 
           Image($r('app.media.ic_temp_warm'))

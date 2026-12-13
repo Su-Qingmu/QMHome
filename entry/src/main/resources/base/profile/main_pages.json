@@ -4,6 +4,10 @@
     "pages/Light",
     "pages/Environment",
     "pages/Smokealarm",
-    "pages/Monitor"
+    "pages/Monitor",
+    "pages/DeviceDiscovery",
+    "pages/DevicePairing",
+    "pages/NfcBinding",
+    "pages/SceneConfig"
   ]
 }

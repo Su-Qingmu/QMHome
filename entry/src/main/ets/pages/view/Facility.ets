@@ -128,6 +128,19 @@ export default struct Facility {  // 定义一个名为Facility的组件
         GridItem() {  // 创建另一个网格项
           this.deviceItem($r('app.media.ic_projector'), '客厅的小明 Q3 Pro', '未分配房间 | 长期离线', false)  // 调用deviceItem方法创建投影仪项，不显示箭头
         }
+
+        GridItem() {  // 添加设备入口
+          Row() {  // 创建一个行布局
+            this.deviceItem($r('app.media.ic_add'), '添加设备', '配网 / 扫码 / 手动输入')  // 调用deviceItem方法创建添加设备项
+          }
+          .onClick(() => {  // 设置点击事件
+            this.getUIContext().getRouter().pushUrl({
+              url: 'pages/DevicePairing'  // 跳转到设备配对引导页
+            }).catch((err: BusinessError) => {  // 捕获错误
+              hilog.error(0x0000, 'Facility', '跳转到配对引导页失败: %{public}s', JSON.stringify(err));  // 记录错误日志
+            });
+          })
+        }
       }
       .columnsTemplate('1fr 1fr')  // 设置网格为两列，每列等宽
       .rowsGap(12)  // 设置行间距

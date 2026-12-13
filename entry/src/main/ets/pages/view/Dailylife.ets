@@ -1,9 +1,30 @@
 // view/Dailylife.ets
+import { BusinessError } from '@kit.BasicServicesKit';
+import { hilog } from '@kit.PerformanceAnalysisKit';
+
 @Entry
 @Component
 export default struct Dailylife {
   aboutToAppear() {
     // 可以在这里添加组件显示前的初始化逻辑
+  }
+
+  /** 跳转场景自动化配置页 */
+  private gotoSceneConfig(): void {
+    this.getUIContext().getRouter().pushUrl({
+      url: 'pages/SceneConfig'
+    }).catch((err: BusinessError) => {
+      hilog.error(0x0000, 'Dailylife', '跳转场景配置页失败: %{public}s', JSON.stringify(err));
+    });
+  }
+
+  /** 跳转设备配对引导页 */
+  private gotoDevicePairing(): void {
+    this.getUIContext().getRouter().pushUrl({
+      url: 'pages/DevicePairing'
+    }).catch((err: BusinessError) => {
+      hilog.error(0x0000, 'Dailylife', '跳转配对引导页失败: %{public}s', JSON.stringify(err));
+    });
   }
 
   build() {
@@ -23,7 +44,7 @@ export default struct Dailylife {
           .height(25)
           .margin({ right: 16 })
           .onClick(() => {
-            // 添加新设备或功能的逻辑
+            this.gotoDevicePairing();
           })
 
       }
@@ -76,7 +97,7 @@ export default struct Dailylife {
             .backgroundColor('#FFFFFF')
             .borderRadius(10)
             .onClick(() => {
-              // 点击整个模块跳转
+              this.gotoSceneConfig(); // 离家/回家场景
             })
 
             Blank().width('4%')
@@ -118,6 +139,9 @@ export default struct Dailylife {
             .height('100%')
             .backgroundColor('#FFFFFF')
             .borderRadius(10)
+            .onClick(() => {
+              this.gotoSceneConfig(); // 灯全关/人来灯亮场景
+            })
 
           }
           .width('100%')
@@ -168,7 +192,7 @@ export default struct Dailylife {
             .backgroundColor('#FFFFFF')
             .borderRadius(10)
             .onClick(() => {
-              // 跳转到影音娱乐页面
+              this.gotoSceneConfig(); // 氛围/观影场景
             })
 
             Blank().width('4%')
@@ -215,7 +239,7 @@ export default struct Dailylife {
             .backgroundColor('#FFFFFF')
             .borderRadius(10)
             .onClick(() => {
-              // 跳转到舒适环境页面
+              this.gotoSceneConfig(); // 结束运动/空气净化场景
             })
           }
           .width('100%')
@@ -266,7 +290,7 @@ export default struct Dailylife {
             .backgroundColor('#FFFFFF')
             .borderRadius(10)
             .onClick(() => {
-              // 跳转到最新应用页面
+              this.gotoSceneConfig(); // 洗衣/门铃场景
             })
 
             Blank().width('4%')
@@ -313,7 +337,7 @@ export default struct Dailylife {
             .backgroundColor('#FFFFFF')
             .borderRadius(10)
             .onClick(() => {
-              // 跳转到安全看家页面
+              this.gotoSceneConfig(); // 漏水/门窗提醒场景
             })
           }
           .width('100%')

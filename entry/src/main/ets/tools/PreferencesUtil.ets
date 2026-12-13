@@ -11,24 +11,24 @@ import { BusinessError } from '@kit.BasicServicesKit';
 const STORE_NAME = 'harmtwo_preferences';
 
 /** 存储键名常量 */
-export const PrefKeys = {
+export class PrefKeys {
   /** TCP 目标地址 */
-  TCP_ADDRESS: 'tcp_address',
+  static readonly TCP_ADDRESS: string = 'tcp_address';
   /** TCP 目标端口 */
-  TCP_PORT: 'tcp_port',
+  static readonly TCP_PORT: string = 'tcp_port';
   /** 灯光最后亮度 */
-  LIGHT_LAST_BRIGHTNESS: 'light_last_bright',
+  static readonly LIGHT_LAST_BRIGHTNESS: string = 'light_last_bright';
   /** 灯光最后色温 */
-  LIGHT_LAST_TEMPERATURE: 'light_last_temp',
+  static readonly LIGHT_LAST_TEMPERATURE: string = 'light_last_temp';
   /** 灯光开关状态 */
-  LIGHT_POWER_STATE: 'light_power_state',
+  static readonly LIGHT_POWER_STATE: string = 'light_power_state';
   /** 深色模式偏好: 'auto' | 'light' | 'dark' */
-  THEME_MODE: 'theme_mode',
+  static readonly THEME_MODE: string = 'theme_mode';
   /** 已配网设备列表 JSON */
-  PAIRED_DEVICES: 'paired_devices',
+  static readonly PAIRED_DEVICES: string = 'paired_devices';
   /** 场景配置 JSON */
-  SCENE_CONFIGS: 'scene_configs',
-} as const;
+  static readonly SCENE_CONFIGS: string = 'scene_configs';
+}
 
 export class PreferencesUtil {
   private static instance: PreferencesUtil;

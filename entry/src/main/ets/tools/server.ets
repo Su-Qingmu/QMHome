@@ -75,6 +75,7 @@ export class Server {
   // ---- 便捷回调（单槽，页面级使用）----
   private tcpDataCallback: ((raw: string, deviceData: IoTDeviceData) => void) | null = null;
   private statusCallback: ((status: string) => void) | null = null;
+  private deviceFoundCallback: ((deviceData: IoTDeviceData) => void) | null = null;
 
   // ---- 对外只读状态 ----
   get connectionStatus(): string {
@@ -143,6 +144,11 @@ export class Server {
   /** 注册连接状态回调（传 null 清除） */
   setOnStatusChange(callback: ((status: string) => void) | null): void {
     this.statusCallback = callback;
+  }
+
+  /** 注册 UDP 设备发现回调（传 null 清除） */
+  setOnDeviceFound(callback: ((deviceData: IoTDeviceData) => void) | null): void {
+    this.deviceFoundCallback = callback;
   }
 
   // ==================== Socket 工厂 ====================
@@ -431,6 +437,7 @@ export class Server {
         deviceData.timestamp = Date.now();
 
         hilog.info(0x0000, 'Server', 'UDP 发现设备: %{public}s', deviceData.deviceName);
+        this.deviceFoundCallback?.(deviceData);
         this.emit(ConnectionEvent.DEVICE_FOUND, deviceData);
       } catch (error) {
         hilog.error(0x0000, 'Server', 'UDP 数据解析失败: %{public}s', JSON.stringify(error));

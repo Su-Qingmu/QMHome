@@ -1,6 +1,8 @@
 // components/TcpConnectPanel.ets — 可复用 TCP 连接面板
 // 封装 IP/端口输入、连接/断开按钮与状态展示，统一管理连接状态
+// 地址与端口通过 Preferences 持久化，下次进入自动回填
 import { Server, TcpState } from '../../tools/server';
+import { prefUtil, PrefKeys } from '../../tools/PreferencesUtil';
 
 @Component
 export struct TcpConnectPanel {
@@ -23,10 +25,29 @@ export struct TcpConnectPanel {
       }
     });
     this.statusText = this.server.connectionStatus;
+    this.loadSavedEndpoint();
   }
 
   aboutToDisappear(): void {
     this.server.setOnStatusChange(null);
+  }
+
+  /** 回填上次使用的地址与端口 */
+  private async loadSavedEndpoint(): Promise<void> {
+    const addr = await prefUtil.getString(PrefKeys.TCP_ADDRESS, '');
+    const port = await prefUtil.getNumber(PrefKeys.TCP_PORT, 0);
+    if (addr) {
+      this.addressInput = addr;
+    }
+    if (port > 0) {
+      this.portInput = port.toString();
+    }
+  }
+
+  /** 记住本次使用的地址与端口 */
+  private async saveEndpoint(address: string, port: number): Promise<void> {
+    await prefUtil.setString(PrefKeys.TCP_ADDRESS, address);
+    await prefUtil.setNumber(PrefKeys.TCP_PORT, port);
   }
 
   private connect(): void {
@@ -35,6 +56,7 @@ export struct TcpConnectPanel {
       this.statusText = TcpState.ERROR + ': 请输入IP和端口';
       return;
     }
+    this.saveEndpoint(this.addressInput, port);
     this.server.TCPServer(this.addressInput, port);
   }
 

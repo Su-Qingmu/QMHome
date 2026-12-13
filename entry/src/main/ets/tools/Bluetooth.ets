@@ -318,7 +318,7 @@ export class Esp32BleService {
         this.provisionStatusCallback?.('provision_status', statusStr);
       });
 
-      await this.gattClient.setCharacteristicChange(notifyParam, true);
+      await this.gattClient.setCharacteristicChangeNotification(notifyParam, true);
       hilog.info(0x0000, TAG, '已订阅特征值通知');
     } catch (error) {
       const errMsg = error instanceof Error ? error.message : JSON.stringify(error);
