@@ -36,6 +36,8 @@ export class PrefKeys {
   static readonly WEATHER_HUMIDITY: string = 'weather_humidity';
   /** 设备卡片排序（key 数组 JSON） */
   static readonly DEVICE_ORDER: string = 'device_order';
+  /** 场景卡片排序（key 数组 JSON） */
+  static readonly SCENE_ORDER: string = 'scene_order';
 }
 
 export class PreferencesUtil {

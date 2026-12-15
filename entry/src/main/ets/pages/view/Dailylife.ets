@@ -1,8 +1,8 @@
 // view/Dailylife.ets
 import { BusinessError } from '@kit.BasicServicesKit';
 import { hilog } from '@kit.PerformanceAnalysisKit';
-import { mediaquery, MediaQuery } from '@kit.ArkUI';
 import { AppTheme } from '../../tools/Theme';
+import { prefUtil, PrefKeys } from '../../tools/PreferencesUtil';
 
 /** 场景卡片数据模型 */
 class SceneCardItem {
@@ -30,17 +30,10 @@ export default struct Dailylife {
   @State revealCount: number = 0;
   /** 当前按压态卡片标识 */
   @State pressedKey: string = '';
-  /** 场景网格列数（响应式断点） */
-  @State gridColumns: number = 2;
-  /** 小屏断点监听器 */
-  private smListener: mediaquery.MediaQueryListener | undefined = undefined;
-  /** 中屏断点监听器 */
-  private mdListener: mediaquery.MediaQueryListener | undefined = undefined;
-  /** 大屏断点监听器 */
-  private lgListener: mediaquery.MediaQueryListener | undefined = undefined;
-
-  /** 场景列表 */
-  private scenes: SceneCardItem[] = [
+  /** 拖拽过程中跟随手指的卡片 */
+  @State draggingItem: SceneCardItem = new SceneCardItem('none', $r('app.media.ic_scene_home'), '', '');
+  /** 场景列表（顺序可拖拽调整） */
+  @State scenes: SceneCardItem[] = [
     new SceneCardItem('away', $r('app.media.ic_light_on'), '离家 · 回家', '大量用户都在使用'),
     new SceneCardItem('light', $r('app.media.ic_indoors'), '灯全关 · 人来灯亮', '大量用户都在使用'),
     new SceneCardItem('movie', $r('app.media.ic_projector'), '氛围 · 观影', '70万人已使用'),
@@ -50,18 +43,12 @@ export default struct Dailylife {
   ];
 
   aboutToAppear(): void {
-    this.setupBreakpoints();
+    this.restoreOrder();
     for (let i = 1; i <= this.scenes.length; i++) {
       setTimeout(() => {
         this.revealCount = i;
       }, 60 * i);
     }
-  }
-
-  aboutToDisappear(): void {
-    this.smListener?.off('change');
-    this.mdListener?.off('change');
-    this.lgListener?.off('change');
   }
 
   /** 跳转场景自动化配置页 */
@@ -82,47 +69,95 @@ export default struct Dailylife {
     });
   }
 
-  /** 注册响应式断点监听 */
-  private setupBreakpoints(): void {
-    const mediaQuery: MediaQuery = this.getUIContext().getMediaQuery();
-    const smListener: mediaquery.MediaQueryListener = mediaQuery.matchMediaSync('(width<=600vp)');
-    const mdListener: mediaquery.MediaQueryListener = mediaQuery.matchMediaSync('(600vp<width<=840vp)');
-    const lgListener: mediaquery.MediaQueryListener = mediaQuery.matchMediaSync('(840vp<width)');
-    this.smListener = smListener;
-    this.mdListener = mdListener;
-    this.lgListener = lgListener;
-    smListener.on('change', () => {
-      this.updateColumns();
-    });
-    mdListener.on('change', () => {
-      this.updateColumns();
-    });
-    lgListener.on('change', () => {
-      this.updateColumns();
-    });
-    this.updateColumns();
+  /** 恢复上次拖拽保存的场景顺序 */
+  private async restoreOrder(): Promise<void> {
+    const saved = await prefUtil.getString(PrefKeys.SCENE_ORDER, '');
+    if (saved.length === 0) {
+      return;
+    }
+    let keys: string[] = [];
+    try {
+      keys = JSON.parse(saved) as string[];
+    } catch (error) {
+      hilog.warn(0x0000, 'Dailylife', '场景排序缓存解析失败，使用默认顺序');
+      return;
+    }
+    const sorted: SceneCardItem[] = [];
+    for (const key of keys) {
+      const found = this.scenes.find((item: SceneCardItem) => item.key === key);
+      if (found !== undefined) {
+        sorted.push(found);
+      }
+    }
+    for (const item of this.scenes) {
+      if (!keys.includes(item.key)) {
+        sorted.push(item);
+      }
+    }
+    this.scenes = sorted;
   }
 
-  /** 根据当前断点更新网格列数 */
-  private updateColumns(): void {
-    if (this.smListener !== undefined && this.smListener.matches) {
-      this.gridColumns = 2;
-    } else if (this.mdListener !== undefined && this.mdListener.matches) {
-      this.gridColumns = 3;
-    } else {
-      this.gridColumns = 4;
-    }
+  /** 保存当前场景顺序 */
+  private async saveOrder(): Promise<void> {
+    const keys: string[] = this.scenes.map((item: SceneCardItem) => item.key);
+    await prefUtil.setString(PrefKeys.SCENE_ORDER, JSON.stringify(keys));
   }
 
-  /** 生成网格列模板 */
-  private gridTemplate(): string {
-    if (this.gridColumns >= 4) {
-      return '1fr 1fr 1fr 1fr';
+  /** 把 itemIndex 处的卡片移动到 insertIndex */
+  private moveItem(itemIndex: number, insertIndex: number): void {
+    if (itemIndex === insertIndex || itemIndex < 0 || insertIndex < 0) {
+      return;
     }
-    if (this.gridColumns === 3) {
-      return '1fr 1fr 1fr';
+    if (itemIndex >= this.scenes.length || insertIndex > this.scenes.length) {
+      return;
     }
-    return '1fr 1fr';
+    const list: SceneCardItem[] = this.scenes.slice();
+    const moved: SceneCardItem = list[itemIndex];
+    list.splice(itemIndex, 1);
+    list.splice(insertIndex, 0, moved);
+    this.scenes = list;
+  }
+
+  /** 拖拽落位：交换数组位置并保存排序 */
+  private handleItemDrop(event: ItemDragInfo, itemIndex: number, insertIndex: number,
+    isSuccess: boolean): void {
+    if (!isSuccess || insertIndex >= this.scenes.length) {
+      return;
+    }
+    this.moveItem(itemIndex, insertIndex);
+    this.saveOrder();
+  }
+
+  /** 拖拽过程中跟随手指的预览卡片 */
+  @Builder
+  dragPreviewCard() {
+    Column() {
+      Row() {
+        Image(this.draggingItem.icon)
+          .width(30)
+          .height(30)
+          .fillColor(AppTheme.BRAND_BLUE)
+          .draggable(false)
+      }
+      .width(52)
+      .height(52)
+      .borderRadius(AppTheme.RADIUS_MD)
+      .backgroundColor(AppTheme.ICON_TILE_BG)
+      .justifyContent(FlexAlign.Center)
+
+      Text(this.draggingItem.title)
+        .fontSize(14)
+        .fontWeight(FontWeight.Medium)
+        .fontColor(AppTheme.TEXT_PRIMARY)
+        .maxLines(1)
+        .textOverflow({ overflow: TextOverflow.Ellipsis })
+        .margin({ top: 8 })
+    }
+    .width(150)
+    .padding(12)
+    .borderRadius(AppTheme.RADIUS_LG)
+    .backgroundColor(AppTheme.CARD_BG)
+    .shadow(AppTheme.FLOATING_SHADOW)
   }
 
   /** 卡片入场透明度 */
@@ -155,6 +190,7 @@ export default struct Dailylife {
               .width(24)
               .height(24)
               .fillColor(AppTheme.BRAND_BLUE)
+              .draggable(false)
           }
           .width(44)
           .height(44)
@@ -168,6 +204,7 @@ export default struct Dailylife {
             .width(16)
             .height(16)
             .fillColor(AppTheme.TEXT_TERTIARY)
+            .draggable(false)
         }
         .width('100%')
         .alignItems(VerticalAlign.Center)
@@ -251,8 +288,8 @@ export default struct Dailylife {
               .fontWeight(FontWeight.Bold)
               .fontColor(AppTheme.TEXT_PRIMARY)
             Blank()
-            Text('共 6 个')
-              .fontSize(12)
+            Text('长按可拖动排序')
+              .fontSize(11)
               .fontColor(AppTheme.TEXT_TERTIARY)
           }
           .width('100%')
@@ -265,10 +302,22 @@ export default struct Dailylife {
               }
             }, (item: SceneCardItem) => item.key)
           }
-          .columnsTemplate(this.gridTemplate())
+          .columnsTemplate('1fr 1fr')
           .rowsGap(12)
           .columnsGap(12)
           .width('100%')
+          .editMode(true)
+          .supportAnimation(true)
+          .onItemDragStart((event: ItemDragInfo, itemIndex: number) => {
+            if (itemIndex >= 0 && itemIndex < this.scenes.length) {
+              this.draggingItem = this.scenes[itemIndex];
+            }
+            return this.dragPreviewCard();
+          })
+          .onItemDrop((event: ItemDragInfo, itemIndex: number, insertIndex: number,
+            isSuccess: boolean) => {
+            this.handleItemDrop(event, itemIndex, insertIndex, isSuccess);
+          })
         }
         .width('100%')
         .padding({ left: 16, right: 16, bottom: 24 })
