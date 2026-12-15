@@ -22,26 +22,22 @@ struct Homepage {
     }, 1950)
   }
 
-  /** 底部导航单项：图标 + 选中指示条 + 文案 */
+  /** 底部导航单项：图标 + 选中指示条（图标下方）+ 文案 */
   @Builder
   tabItem(index: number, icon: Resource, text: string) {
     Column() {
-      Row() {
-        Image(icon)
-          .width(22)
-          .height(22)
-          .fillColor(this.selectIndex === index ? AppTheme.BRAND_BLUE : AppTheme.TEXT_TERTIARY)
-        if (this.selectIndex === index) {
-          Row()
-            .width(14)
-            .height(3)
-            .borderRadius(2)
-            .backgroundColor(AppTheme.BRAND_BLUE)
-            .margin({ left: 6 })
-        }
-      }
-      .height(24)
-      .justifyContent(FlexAlign.Center)
+      Image(icon)
+        .width(22)
+        .height(22)
+        .fillColor(this.selectIndex === index ? AppTheme.BRAND_BLUE : AppTheme.TEXT_TERTIARY)
+
+      // 选中指示条：固定高度占位，未选中时透明，避免文字上下跳动
+      Row()
+        .width(12)
+        .height(3)
+        .borderRadius(2)
+        .backgroundColor(this.selectIndex === index ? AppTheme.BRAND_BLUE : Color.Transparent)
+        .margin({ top: 4 })
 
       Text(text)
         .fontSize(11)
