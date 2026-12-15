@@ -76,6 +76,7 @@ struct Homepage {
         .barHeight(0)
         .divider({ strokeWidth: 1, color: Color.Transparent })
         .animationDuration(280)
+        .scrollable(false)
         .layoutWeight(1)
         .width('100%')
         .onChange((index: number) => {
