@@ -1,162 +1,377 @@
-// Facility.ets
-import { BusinessError } from '@kit.BasicServicesKit';  // 导入基础服务错误类型
-import { hilog } from '@kit.PerformanceAnalysisKit';  // 导入性能分析日志功能
+// pages/view/Facility.ets
+import { BusinessError } from '@kit.BasicServicesKit';
+import { hilog } from '@kit.PerformanceAnalysisKit';
+import { mediaquery, MediaQuery } from '@kit.ArkUI';
+import { AppTheme } from '../../tools/Theme';
+
+/** 设备卡片数据模型 */
+class DeviceCardItem {
+  /** 唯一标识 */
+  key: string;
+  /** 设备图标 */
+  icon: Resource;
+  /** 设备名称 */
+  title: string;
+  /** 设备描述 */
+  subtitle: string;
+  /** 状态文案 */
+  status: string;
+  /** 状态色 */
+  statusColor: ResourceColor;
+  /** 跳转路由，空串表示不可跳转 */
+  route: string;
+  /** 是否为通栏卡片 */
+  wide: boolean;
+
+  constructor(key: string, icon: Resource, title: string, subtitle: string, status: string,
+    statusColor: ResourceColor, route: string, wide: boolean) {
+    this.key = key;
+    this.icon = icon;
+    this.title = title;
+    this.subtitle = subtitle;
+    this.status = status;
+    this.statusColor = statusColor;
+    this.route = route;
+    this.wide = wide;
+  }
+}
 
 @Entry  // 标记这个组件为应用的入口组件
 @Component  // 标记这个结构体是一个自定义组件
 export default struct Facility {  // 定义一个名为Facility的组件
 
-  // 定义一个设备项的Builder方法，用于创建可复用的设备项UI
-  @Builder
-  deviceItem(icon: Resource, title: string, subtitle: string, hasArrow: boolean = true) {
-    Row() {  // 创建一个行布局
-      Row() {  // 嵌套的行布局，用于图标和文本
-        Image(icon)  // 显示设备图标
-          .width(24)  // 设置图标宽度
-          .height(24)  // 设置图标高度
-          .margin({ right: 12 })  // 设置右边距
-        Column() {  // 创建一个列布局，用于标题和副标题
-          Text(title)  // 显示设备标题
-            .fontSize(16)  // 设置字体大小
-            .fontColor($r('app.color.jet_black'))  // 设置字体颜色
-          Text(subtitle)  // 显示设备副标题
-            .fontSize(12)  // 设置字体大小
-            .fontColor($r('app.color.silver_grey'))  // 设置字体颜色
-        }
-        .alignItems(HorizontalAlign.Start)  // 设置列内子项左对齐
-      }
-      .layoutWeight(1)  // 设置布局权重为1，使其占据剩余空间
+  /** 已展开显示的卡片数量（用于入场动画错峰） */
+  @State revealCount: number = 0;
+  /** 当前处于按压态的卡片标识 */
+  @State pressedKey: string = '';
+  /** 设备网格列数（响应式断点） */
+  @State gridColumns: number = 2;
+  /** 顶部天气文案 */
+  @State weatherText: string = '苏州 14°';
+  /** 小屏断点监听器 */
+  private smListener: mediaquery.MediaQueryListener | undefined = undefined;
+  /** 中屏断点监听器 */
+  private mdListener: mediaquery.MediaQueryListener | undefined = undefined;
+  /** 大屏断点监听器 */
+  private lgListener: mediaquery.MediaQueryListener | undefined = undefined;
 
-      if (hasArrow) {  // 如果有箭头标志
-        Image($r('app.media.ic_right'))  // 显示右箭头图标
-          .width(12)  // 设置图标宽度
-          .height(12)  // 设置图标高度
-      }
+  /** 设备列表 */
+  private devices: DeviceCardItem[] = [
+    new DeviceCardItem('light', $r('app.media.ic_lamp'), '灯光', '暂无灯光设备', '离线',
+      AppTheme.STATUS_OFFLINE, 'pages/Light', false),
+    new DeviceCardItem('environment', $r('app.media.ic_leaf'), '环境', '暂无环境信息', '离线',
+      AppTheme.STATUS_OFFLINE, 'pages/Environment', false),
+    new DeviceCardItem('monitor', $r('app.media.ic_camera'), '门锁监控', '查看门锁状态', '离线',
+      AppTheme.STATUS_OFFLINE, 'pages/Monitor', false),
+    new DeviceCardItem('smoke', $r('app.media.ic_somkebell'), '烟雾报警', '设备数 1', '在线',
+      AppTheme.STATUS_ONLINE, 'pages/Smokealarm', false),
+    new DeviceCardItem('projector', $r('app.media.ic_projector'), '客厅的小明 Q3 Pro', '未分配房间 | 长期离线', '离线',
+      AppTheme.STATUS_OFFLINE, '', true),
+    new DeviceCardItem('add', $r('app.media.ic_add'), '添加设备', '配网 / 扫码 / 手动输入', '新建',
+      AppTheme.BRAND_BLUE, 'pages/DevicePairing', false)
+  ];
+
+  aboutToAppear(): void {
+    this.setupBreakpoints();
+    for (let i = 1; i <= this.devices.length; i++) {
+      setTimeout(() => {
+        this.revealCount = i;
+      }, 60 * i);
     }
-    .width('100%')  // 设置行宽度为100%
-    .padding(16)  // 设置内边距
-    .backgroundColor(Color.White)  // 设置背景色为白色
-    .borderRadius(12)  // 设置圆角
-    .margin({ bottom: 12 })  // 设置下边距
-    .justifyContent(FlexAlign.SpaceBetween)  // 设置子项两端对齐
+  }
+
+  aboutToDisappear(): void {
+    this.smListener?.off('change');
+    this.mdListener?.off('change');
+    this.lgListener?.off('change');
+  }
+
+  /** 注册响应式断点监听：手机 2 列 / 平板 3 列 / 大屏 4 列 */
+  private setupBreakpoints(): void {
+    const mediaQuery: MediaQuery = this.getUIContext().getMediaQuery();
+    const smListener: mediaquery.MediaQueryListener = mediaQuery.matchMediaSync('(width<=600vp)');
+    const mdListener: mediaquery.MediaQueryListener = mediaQuery.matchMediaSync('(600vp<width<=840vp)');
+    const lgListener: mediaquery.MediaQueryListener = mediaQuery.matchMediaSync('(840vp<width)');
+    this.smListener = smListener;
+    this.mdListener = mdListener;
+    this.lgListener = lgListener;
+    smListener.on('change', () => {
+      this.updateColumns();
+    });
+    mdListener.on('change', () => {
+      this.updateColumns();
+    });
+    lgListener.on('change', () => {
+      this.updateColumns();
+    });
+    this.updateColumns();
+  }
+
+  /** 根据当前断点更新网格列数 */
+  private updateColumns(): void {
+    if (this.smListener !== undefined && this.smListener.matches) {
+      this.gridColumns = 2;
+    } else if (this.mdListener !== undefined && this.mdListener.matches) {
+      this.gridColumns = 3;
+    } else {
+      this.gridColumns = 4;
+    }
+  }
+
+  /** 生成网格列模板 */
+  private gridTemplate(): string {
+    if (this.gridColumns >= 4) {
+      return '1fr 1fr 1fr 1fr';
+    }
+    if (this.gridColumns === 3) {
+      return '1fr 1fr 1fr';
+    }
+    return '1fr 1fr';
+  }
+
+  /** 卡片入场透明度 */
+  private cardOpacity(index: number): number {
+    return index < this.revealCount ? 1 : 0;
+  }
+
+  /** 卡片入场位移 */
+  private cardOffset(index: number): number {
+    return index < this.revealCount ? 0 : 18;
+  }
+
+  /** 统一的路由跳转 */
+  private pushPage(route: string): void {
+    this.getUIContext().getRouter().pushUrl({
+      url: route
+    }).catch((err: BusinessError) => {
+      hilog.error(0x0000, 'Facility', '跳转失败: %{public}s', route);
+    });
+  }
+
+  /** 按压反馈处理 */
+  private handleTouch(key: string, event: TouchEvent): void {
+    if (event.type === TouchType.Down) {
+      this.pressedKey = key;
+    } else if (event.type === TouchType.Up || event.type === TouchType.Cancel) {
+      this.pressedKey = '';
+    }
+  }
+
+  /** 设备卡片 */
+  @Builder
+  deviceCard(item: DeviceCardItem, index: number) {
+    Column() {
+      Column() {
+        Row() {
+          Row() {
+            Image(item.icon)
+              .width(26)
+              .height(26)
+              .fillColor(AppTheme.BRAND_BLUE)
+          }
+          .width(46)
+          .height(46)
+          .borderRadius(AppTheme.RADIUS_MD)
+          .backgroundColor(AppTheme.ICON_TILE_BG)
+          .justifyContent(FlexAlign.Center)
+
+          Blank()
+
+          Row() {
+            Row()
+              .width(6)
+              .height(6)
+              .borderRadius(3)
+              .backgroundColor(item.statusColor)
+              .margin({ right: 5 })
+            Text(item.status)
+              .fontSize(10)
+              .fontColor(AppTheme.TEXT_SECONDARY)
+          }
+          .padding({ left: 7, right: 9, top: 4, bottom: 4 })
+          .borderRadius(AppTheme.RADIUS_PILL)
+          .backgroundColor(AppTheme.CARD_BG_ALT)
+        }
+        .width('100%')
+        .alignItems(VerticalAlign.Center)
+
+        Text(item.title)
+          .fontSize(16)
+          .fontWeight(FontWeight.Medium)
+          .fontColor(AppTheme.TEXT_PRIMARY)
+          .margin({ top: AppTheme.SPACE_MD })
+          .maxLines(1)
+          .textOverflow({ overflow: TextOverflow.Ellipsis })
+
+        Text(item.subtitle)
+          .fontSize(12)
+          .fontColor(AppTheme.TEXT_TERTIARY)
+          .margin({ top: AppTheme.SPACE_XS })
+          .maxLines(1)
+          .textOverflow({ overflow: TextOverflow.Ellipsis })
+      }
+      .width('100%')
+      .alignItems(HorizontalAlign.Start)
+      .padding(14)
+      .borderRadius(AppTheme.RADIUS_LG)
+      .backgroundColor(AppTheme.CARD_BG)
+      .shadow(AppTheme.CARD_SHADOW)
+    }
+    .width('100%')
+    .scale({ x: this.pressedKey === item.key ? 0.96 : 1, y: this.pressedKey === item.key ? 0.96 : 1 })
+    .opacity(this.cardOpacity(index))
+    .translate({ y: this.cardOffset(index) })
+    .animation({ duration: 220, curve: Curve.EaseOut })
+    .onTouch((event: TouchEvent) => {
+      this.handleTouch(item.key, event);
+    })
+    .onClick(() => {
+      if (item.route.length > 0) {
+        this.pushPage(item.route);
+      }
+    })
+  }
+
+  /** 房间筛选胶囊 */
+  @Builder
+  roomChip(label: string, active: boolean) {
+    Text(label)
+      .fontSize(13)
+      .fontWeight(active ? FontWeight.Medium : FontWeight.Normal)
+      .fontColor(active ? AppTheme.ON_BRAND : AppTheme.ON_BRAND_MUTED)
+      .padding({ left: 14, right: 14, top: 7, bottom: 7 })
+      .borderRadius(AppTheme.RADIUS_PILL)
+      .backgroundColor(active ? '#40FFFFFF' : '#1FFFFFFF')
+  }
+
+  /** 概览统计胶囊 */
+  @Builder
+  statChip(value: string, label: string, dotColor: ResourceColor) {
+    Row() {
+      Row()
+        .width(8)
+        .height(8)
+        .borderRadius(4)
+        .backgroundColor(dotColor)
+        .margin({ right: 6 })
+      Text(value)
+        .fontSize(15)
+        .fontWeight(FontWeight.Bold)
+        .fontColor(AppTheme.TEXT_PRIMARY)
+      Text(label)
+        .fontSize(12)
+        .fontColor(AppTheme.TEXT_SECONDARY)
+        .margin({ left: 4 })
+    }
+    .padding({ left: 12, right: 14, top: 8, bottom: 8 })
+    .borderRadius(AppTheme.RADIUS_PILL)
+    .backgroundColor(AppTheme.CARD_BG)
+    .shadow(AppTheme.CARD_SHADOW)
+  }
+
+  /** 渐变头部 */
+  @Builder
+  header() {
+    Column() {
+      Row() {
+        Column() {
+          Text('全屋')
+            .fontSize(26)
+            .fontWeight(FontWeight.Bold)
+            .fontColor(AppTheme.ON_BRAND)
+          Text('欢迎回家，小猫')
+            .fontSize(13)
+            .fontColor(AppTheme.ON_BRAND_MUTED)
+            .margin({ top: 4 })
+        }
+        .alignItems(HorizontalAlign.Start)
+        .layoutWeight(1)
+
+        Row() {
+          Image($r('app.media.ic_cloudy'))
+            .width(16)
+            .height(16)
+            .fillColor(AppTheme.ON_BRAND)
+            .margin({ right: 6 })
+          Text(this.weatherText)
+            .fontSize(13)
+            .fontColor(AppTheme.ON_BRAND)
+        }
+        .padding({ left: 12, right: 14, top: 8, bottom: 8 })
+        .borderRadius(AppTheme.RADIUS_PILL)
+        .backgroundColor('#33FFFFFF')
+      }
+      .width('100%')
+      .alignItems(VerticalAlign.Center)
+
+      Row({ space: 8 }) {
+        this.roomChip('全屋', true)
+        this.roomChip('卧室', false)
+        this.roomChip('客厅', false)
+        this.roomChip('厨房', false)
+      }
+      .width('100%')
+      .margin({ top: 18 })
+    }
+    .width('100%')
+    .alignItems(HorizontalAlign.Start)
+    .padding({ left: 20, right: 20, top: 22, bottom: 22 })
+    .linearGradient(AppTheme.BRAND_GRADIENT)
+    .borderRadius({ bottomLeft: AppTheme.RADIUS_XL, bottomRight: AppTheme.RADIUS_XL })
   }
 
   // 组件的build方法，定义UI结构
   build() {
     Column() {  // 创建一个列布局作为主容器
-      // 顶部标题和天气
-      Row() {  // 创建一个行布局
-        Text('全屋')  // 显示"全屋"文本
-          .fontSize(18)  // 设置字体大小
-          .fontWeight(FontWeight.Bold)  // 设置字体粗细
-          .margin({ right: 16 })  // 设置右边距
-        Text('卧室')  // 显示"卧室"文本
-          .fontSize(18)  // 设置字体大小
-          .margin({ right: 16 })  // 设置右边距
-        Text('客厅')  // 显示"客厅"文本
-          .fontSize(18)  // 设置字体大小
+      this.header()
 
-        Row() {  // 创建一个行布局用于天气信息
-          Image($r('app.media.ic_cloudy'))  // 显示天气图标
-            .width(16)  // 设置图标宽度
-            .height(16)  // 设置图标高度
-            .margin({ right: 4 })  // 设置右边距
-          Text('苏州 14°')  // 显示天气文本
-            .fontSize(14)  // 设置字体大小
-        }
-        .layoutWeight(1)  // 设置布局权重为1，使其占据剩余空间
-        .justifyContent(FlexAlign.End)  // 设置子项右对齐
+      // 设备概览
+      Row({ space: 10 }) {
+        this.statChip('1', '在线', AppTheme.STATUS_ONLINE)
+        this.statChip('4', '离线', AppTheme.STATUS_OFFLINE)
+        this.statChip('0', '告警', AppTheme.STATUS_ERROR)
       }
-      .width('100%')  // 设置行宽度为100%
-      .padding(16)  // 设置内边距
-      .backgroundColor(Color.White)  // 设置背景色为白色
+      .width('100%')
+      .padding({ left: 16, right: 16, top: 16, bottom: 4 })
 
-      // 设备网格
-      Grid() {  // 创建一个网格布局
-        GridItem() {  // 创建一个网格项
-          Row() {  // 创建一个行布局
-            this.deviceItem($r('app.media.ic_lamp'), '灯光', '暂无灯光设备')  // 调用deviceItem方法创建灯光设备项
+      // 主内容滚动区
+      Scroll() {
+        Column() {
+          Row() {
+            Text('我的设备')
+              .fontSize(18)
+              .fontWeight(FontWeight.Bold)
+              .fontColor(AppTheme.TEXT_PRIMARY)
+            Blank()
+            Text('共 6 个')
+              .fontSize(12)
+              .fontColor(AppTheme.TEXT_TERTIARY)
           }
-          .onClick(() => {  // 设置点击事件
-            this.getUIContext().getRouter().pushUrl({
-              url: 'pages/Light'  // 跳转到灯光页面
-            }).catch((err: BusinessError) => {  // 捕获错误
-              hilog.error(0x0000, 'Facility', '跳转失败: ' + JSON.stringify(err));  // 记录错误日志
-            });
-          })
-        }
+          .width('100%')
+          .margin({ bottom: 12 })
 
-        GridItem() {  // 创建另一个网格项
-          Row() {  // 创建一个行布局
-            this.deviceItem($r('app.media.ic_leaf'), '环境', '暂无环境信息')  // 调用deviceItem方法创建环境设备项
+          Grid() {  // 创建一个网格布局
+            ForEach(this.devices, (item: DeviceCardItem, index: number) => {
+              GridItem() {
+                this.deviceCard(item, index)
+              }
+              .columnStart(0)
+              .columnEnd(item.wide ? 1 : 0)
+            }, (item: DeviceCardItem) => item.key)
           }
-          .onClick(() => {  // 设置点击事件
-            this.getUIContext().getRouter().pushUrl({
-              url: 'pages/Environment'  // 跳转到环境页面
-            }).catch((err: BusinessError) => {  // 捕获错误
-              hilog.error(0x0000, 'Facility', '跳转到环境页面失败: ' + JSON.stringify(err));  // 记录错误日志
-            });
-          })
+          .columnsTemplate(this.gridTemplate())
+          .rowsGap(12)
+          .columnsGap(12)
+          .width('100%')
         }
-
-        GridItem() {  // 创建另一个网格项
-          Row() {  // 创建一个行布局
-            this.deviceItem($r('app.media.ic_camera'), '门锁监控', '查看门锁状态')  // 调用deviceItem方法创建门锁监控项
-          }
-          .onClick(() => {  // 设置点击事件
-            this.getUIContext().getRouter().pushUrl({
-              url: 'pages/Monitor'  // 跳转到监控页面
-            }).catch((err: BusinessError) => {  // 捕获错误
-              hilog.error(0x0000, 'Facility', '跳转到门锁监控页面失败: ' + JSON.stringify(err));  // 记录错误日志
-            });
-          })
-        }
-
-        GridItem() {  // 创建另一个网格项
-          Row() {  // 创建一个行布局
-            this.deviceItem($r('app.media.ic_somkebell'), '烟雾报警传感器', '设备数1')  // 调用deviceItem方法创建烟雾报警项
-          }
-          .onClick(() => {  // 设置点击事件
-            this.getUIContext().getRouter().pushUrl({
-              url: 'pages/Smokealarm'  // 跳转到烟雾报警页面
-            }).catch((err: BusinessError) => {  // 捕获错误
-              hilog.error(0x0000, 'Facility', '跳转到烟雾报警页面失败: ' + JSON.stringify(err));  // 记录错误日志
-            });
-          })
-        }
-
-        GridItem() {  // 创建另一个网格项
-          this.deviceItem($r('app.media.ic_projector'), '客厅的小明 Q3 Pro', '未分配房间 | 长期离线', false)  // 调用deviceItem方法创建投影仪项，不显示箭头
-        }
-
-        GridItem() {  // 添加设备入口
-          Row() {  // 创建一个行布局
-            this.deviceItem($r('app.media.ic_add'), '添加设备', '配网 / 扫码 / 手动输入')  // 调用deviceItem方法创建添加设备项
-          }
-          .onClick(() => {  // 设置点击事件
-            this.getUIContext().getRouter().pushUrl({
-              url: 'pages/DevicePairing'  // 跳转到设备配对引导页
-            }).catch((err: BusinessError) => {  // 捕获错误
-              hilog.error(0x0000, 'Facility', '跳转到配对引导页失败: %{public}s', JSON.stringify(err));  // 记录错误日志
-            });
-          })
-        }
+        .width('100%')
+        .padding({ left: 16, right: 16, bottom: 24 })
       }
-      .columnsTemplate('1fr 1fr')  // 设置网格为两列，每列等宽
-      .rowsGap(12)  // 设置行间距
-      .columnsGap(12)  // 设置列间距
-      .width('100%')  // 设置网格宽度为100%
-      .padding(16)  // 设置内边距
-
-      // 底部编辑按钮
-      Button('编辑', { type: ButtonType.Normal })  // 创建一个按钮
-        .width('40%')  // 设置按钮宽度
-        .backgroundColor($r('app.color.silver_grey'))  // 设置背景色
-        .fontColor($r('app.color.jet_black'))  // 设置字体颜色
-        .margin({ top: 20, bottom: 30 })  // 设置外边距
+      .layoutWeight(1)
+      .width('100%')
     }
     .width('100%')  // 设置列宽度为100%
     .height('100%')  // 设置列高度为100%
-    .backgroundColor($r('app.color.olive_green'))  // 设置背景色为橄榄绿
+    .backgroundColor(AppTheme.PAGE_BG)  // 统一页面背景
   }
 }

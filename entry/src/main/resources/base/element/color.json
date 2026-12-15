@@ -299,6 +299,95 @@
     {
       "name": "celadon",
       "value": "#ACE1AF"
+    },
+
+    {
+      "name": "page_background",
+      "value": "#F0F4F8"
+    },
+    {
+      "name": "card_background",
+      "value": "#FFFFFF"
+    },
+    {
+      "name": "card_background_alt",
+      "value": "#F6F9FC"
+    },
+    {
+      "name": "text_primary",
+      "value": "#1B2430"
+    },
+    {
+      "name": "text_secondary",
+      "value": "#5A6B7C"
+    },
+    {
+      "name": "text_tertiary",
+      "value": "#93A3B2"
+    },
+    {
+      "name": "brand_blue",
+      "value": "#007AFF"
+    },
+    {
+      "name": "brand_green",
+      "value": "#00C853"
+    },
+    {
+      "name": "brand_gradient_start",
+      "value": "#1E6FFF"
+    },
+    {
+      "name": "brand_gradient_end",
+      "value": "#00C853"
+    },
+    {
+      "name": "divider_color",
+      "value": "#E6ECF3"
+    },
+    {
+      "name": "status_online",
+      "value": "#00C853"
+    },
+    {
+      "name": "status_offline",
+      "value": "#B4C0CC"
+    },
+    {
+      "name": "status_warning",
+      "value": "#FF8A00"
+    },
+    {
+      "name": "status_error",
+      "value": "#FF3B30"
+    },
+    {
+      "name": "chip_background",
+      "value": "#E8F2FF"
+    },
+    {
+      "name": "tab_bar_background",
+      "value": "#FFFFFF"
+    },
+    {
+      "name": "icon_tile_background",
+      "value": "#EAF4FF"
+    },
+    {
+      "name": "on_brand",
+      "value": "#FFFFFF"
+    },
+    {
+      "name": "on_brand_muted",
+      "value": "#D8E6FF"
+    },
+    {
+      "name": "shadow_soft",
+      "value": "#14000000"
+    },
+    {
+      "name": "shadow_strong",
+      "value": "#24000000"
     }
 
 

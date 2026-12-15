@@ -25,5 +25,8 @@ hvigorw_build_config.json
 # 缓存
 .cache/
 
+# AppAnalyzer 体检产物
+.appanalyzer/
+
 # 临时备份
 .temp_backup/
