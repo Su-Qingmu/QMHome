@@ -3,6 +3,7 @@
 // 地址与端口通过 Preferences 持久化，下次进入自动回填
 import { Server, TcpState } from '../../tools/server';
 import { prefUtil, PrefKeys } from '../../tools/PreferencesUtil';
+import { AppTheme } from '../../tools/Theme';
 
 @Component
 export struct TcpConnectPanel {
@@ -75,24 +76,31 @@ export struct TcpConnectPanel {
           .width(10)
           .height(10)
           .borderRadius(5)
-          .backgroundColor(this.isConnectedNow() ? Color.Green : Color.Gray)
+          .backgroundColor(this.isConnectedNow() ? AppTheme.STATUS_ONLINE : AppTheme.STATUS_OFFLINE)
           .margin({ right: 8 })
 
-        Text('连接状态: ' + this.statusText)
+        Text('连接状态')
           .fontSize(14)
-          .fontColor($r('app.color.jet_black'))
-          .layoutWeight(1)
+          .fontColor(AppTheme.TEXT_PRIMARY)
+
+        Blank()
+
+        Text(this.statusText)
+          .fontSize(13)
+          .fontColor(this.isConnectedNow() ? AppTheme.STATUS_ONLINE : AppTheme.TEXT_SECONDARY)
           .maxLines(1)
           .textOverflow({ overflow: TextOverflow.Ellipsis })
       }
       .width('100%')
-      .margin({ bottom: 10 })
+      .margin({ bottom: 12 })
 
       Row() {
         TextInput({ placeholder: 'IP 地址' })
           .layoutWeight(3)
           .height(40)
           .fontSize(14)
+          .backgroundColor(AppTheme.CARD_BG_ALT)
+          .borderRadius(AppTheme.RADIUS_SM)
           .onChange((value: string) => {
             this.addressInput = value;
           })
@@ -101,6 +109,8 @@ export struct TcpConnectPanel {
           .layoutWeight(1)
           .height(40)
           .fontSize(14)
+          .backgroundColor(AppTheme.CARD_BG_ALT)
+          .borderRadius(AppTheme.RADIUS_SM)
           .margin({ left: 8 })
           .onChange((value: string) => {
             this.portInput = value;
@@ -110,29 +120,34 @@ export struct TcpConnectPanel {
 
       if (this.isConnectedNow()) {
         Button('断开连接')
-          .width('60%')
-          .height(38)
+          .width('100%')
+          .height(40)
           .fontSize(14)
-          .margin({ top: 10 })
-          .backgroundColor($r('app.color.forest_green'))
+          .margin({ top: 12 })
+          .backgroundColor(AppTheme.STATUS_ERROR)
+          .fontColor(Color.White)
+          .borderRadius(AppTheme.RADIUS_SM)
           .onClick(() => {
             this.disconnect();
           })
       } else {
         Button('连接')
-          .width('60%')
-          .height(38)
+          .width('100%')
+          .height(40)
           .fontSize(14)
-          .margin({ top: 10 })
-          .backgroundColor($r('app.color.forest_green'))
+          .margin({ top: 12 })
+          .backgroundColor(AppTheme.BRAND_BLUE)
+          .fontColor(Color.White)
+          .borderRadius(AppTheme.RADIUS_SM)
           .onClick(() => {
             this.connect();
           })
       }
     }
     .padding(16)
-    .backgroundColor(Color.White)
-    .borderRadius(12)
-    .width('90%')
+    .backgroundColor(AppTheme.CARD_BG)
+    .borderRadius(AppTheme.RADIUS_LG)
+    .shadow(AppTheme.CARD_SHADOW)
+    .width('100%')
   }
 }

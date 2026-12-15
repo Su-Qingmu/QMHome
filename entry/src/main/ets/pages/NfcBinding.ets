@@ -5,6 +5,7 @@ import { hilog } from '@kit.PerformanceAnalysisKit';
 import { esp32BleService, BtDevice } from '../tools/Bluetooth';
 import { ensureBluetoothPermission } from '../tools/PermissionHelper';
 import { addPairedDevice, PairedDevice } from '../tools/AppModels';
+import { AppTheme } from '../tools/Theme';
 
 const TAG = 'NfcBinding';
 const BLE_SCAN_DURATION_MS = 12000;
@@ -157,7 +158,7 @@ struct NfcBinding {
               Text('绑定流程')
                 .fontSize(16)
                 .fontWeight(FontWeight.Bold)
-                .fontColor($r('app.color.jet_black'))
+                .fontColor(AppTheme.TEXT_PRIMARY)
             }
             .width('100%')
 
@@ -171,8 +172,8 @@ struct NfcBinding {
               .width('100%')
           }
           .padding(16)
-          .backgroundColor(Color.White)
-          .borderRadius(12)
+          .backgroundColor(AppTheme.CARD_BG)
+          .borderRadius(AppTheme.RADIUS_LG)
           .width('100%')
 
           // 设备扫描与连接
@@ -181,7 +182,7 @@ struct NfcBinding {
               Text('附近设备')
                 .fontSize(16)
                 .fontWeight(FontWeight.Bold)
-                .fontColor($r('app.color.jet_black'))
+                .fontColor(AppTheme.TEXT_PRIMARY)
                 .layoutWeight(1)
 
               if (this.isScanning) {
@@ -197,7 +198,7 @@ struct NfcBinding {
                 Button('扫描设备')
                   .fontSize(13)
                   .height(32)
-                  .backgroundColor($r('app.color.forest_green'))
+                  .backgroundColor(AppTheme.BRAND_GREEN)
                   .onClick(() => {
                     this.startScan();
                   })
@@ -218,7 +219,7 @@ struct NfcBinding {
                 Column() {
                   Text(item.deviceName)
                     .fontSize(15)
-                    .fontColor($r('app.color.jet_black'))
+                    .fontColor(AppTheme.TEXT_PRIMARY)
                     .maxLines(1)
                     .textOverflow({ overflow: TextOverflow.Ellipsis })
                   Text('信号强度: ' + item.rssi + ' dBm')
@@ -236,7 +237,7 @@ struct NfcBinding {
                   Button('连接')
                     .fontSize(13)
                     .height(30)
-                    .backgroundColor($r('app.color.forest_green'))
+                    .backgroundColor(AppTheme.BRAND_GREEN)
                     .onClick(() => {
                       this.connectDevice(item);
                     })
@@ -244,14 +245,14 @@ struct NfcBinding {
               }
               .width('100%')
               .padding(12)
-              .backgroundColor($r('app.color.olive_green'))
+              .backgroundColor(AppTheme.PAGE_BG)
               .borderRadius(8)
               .margin({ top: 8 })
             }, (item: BtDevice) => item.deviceId)
           }
           .padding(16)
-          .backgroundColor(Color.White)
-          .borderRadius(12)
+          .backgroundColor(AppTheme.CARD_BG)
+          .borderRadius(AppTheme.RADIUS_LG)
           .width('100%')
           .margin({ top: 16 })
 
@@ -260,7 +261,7 @@ struct NfcBinding {
             Text('WiFi 配网信息')
               .fontSize(16)
               .fontWeight(FontWeight.Bold)
-              .fontColor($r('app.color.jet_black'))
+              .fontColor(AppTheme.TEXT_PRIMARY)
               .width('100%')
 
             TextInput({ placeholder: 'WiFi 名称 (SSID)' })
@@ -285,7 +286,7 @@ struct NfcBinding {
               .height(40)
               .fontSize(14)
               .margin({ top: 14 })
-              .backgroundColor($r('app.color.forest_green'))
+              .backgroundColor(AppTheme.BRAND_GREEN)
               .enabled(this.connectedDeviceId !== '' && !this.isSending)
               .onClick(() => {
                 this.sendProvision();
@@ -299,8 +300,8 @@ struct NfcBinding {
             }
           }
           .padding(16)
-          .backgroundColor(Color.White)
-          .borderRadius(12)
+          .backgroundColor(AppTheme.CARD_BG)
+          .borderRadius(AppTheme.RADIUS_LG)
           .width('100%')
           .margin({ top: 16 })
 
@@ -309,7 +310,7 @@ struct NfcBinding {
             Text('配网状态')
               .fontSize(16)
               .fontWeight(FontWeight.Bold)
-              .fontColor($r('app.color.jet_black'))
+              .fontColor(AppTheme.TEXT_PRIMARY)
               .width('100%')
 
             Text(this.statusLog)
@@ -321,8 +322,8 @@ struct NfcBinding {
               .textAlign(TextAlign.Start)
           }
           .padding(16)
-          .backgroundColor(Color.White)
-          .borderRadius(12)
+          .backgroundColor(AppTheme.CARD_BG)
+          .borderRadius(AppTheme.RADIUS_LG)
           .width('100%')
           .margin({ top: 16, bottom: 30 })
         }
@@ -334,6 +335,6 @@ struct NfcBinding {
     }
     .width('100%')
     .height('100%')
-    .backgroundColor($r('app.color.olive_green'))
+    .backgroundColor(AppTheme.PAGE_BG)
   }
 }

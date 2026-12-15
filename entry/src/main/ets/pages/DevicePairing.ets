@@ -9,6 +9,7 @@ import {
   addPairedDevice,
   removePairedDevice,
 } from '../tools/AppModels';
+import { AppTheme } from '../tools/Theme';
 
 const TAG = 'DevicePairing';
 
@@ -129,7 +130,7 @@ struct DevicePairing {
                 Text('蓝牙配网 (BLE)')
                   .fontSize(16)
                   .fontWeight(FontWeight.Bold)
-                  .fontColor($r('app.color.jet_black'))
+                  .fontColor(AppTheme.TEXT_PRIMARY)
                 Text('扫描附近待配网设备，适合新设备首次接入')
                   .fontSize(12)
                   .fontColor($r('app.color.graphite_grey'))
@@ -145,8 +146,8 @@ struct DevicePairing {
             .width('100%')
           }
           .padding(16)
-          .backgroundColor(Color.White)
-          .borderRadius(12)
+          .backgroundColor(AppTheme.CARD_BG)
+          .borderRadius(AppTheme.RADIUS_LG)
           .width('100%')
           .onClick(() => {
             this.gotoBleDiscovery();
@@ -164,7 +165,7 @@ struct DevicePairing {
                 Text('扫码 / 配对码绑定')
                   .fontSize(16)
                   .fontWeight(FontWeight.Bold)
-                  .fontColor($r('app.color.jet_black'))
+                  .fontColor(AppTheme.TEXT_PRIMARY)
                 Text('使用系统相机扫描设备二维码，将配对码输入绑定')
                   .fontSize(12)
                   .fontColor($r('app.color.graphite_grey'))
@@ -188,7 +189,7 @@ struct DevicePairing {
                 .fontSize(13)
                 .height(36)
                 .margin({ left: 8 })
-                .backgroundColor($r('app.color.forest_green'))
+                .backgroundColor(AppTheme.BRAND_GREEN)
                 .onClick(() => {
                   this.bindByPairCode();
                 })
@@ -197,8 +198,8 @@ struct DevicePairing {
             .margin({ top: 12 })
           }
           .padding(16)
-          .backgroundColor(Color.White)
-          .borderRadius(12)
+          .backgroundColor(AppTheme.CARD_BG)
+          .borderRadius(AppTheme.RADIUS_LG)
           .width('100%')
           .margin({ top: 12 })
 
@@ -214,7 +215,7 @@ struct DevicePairing {
                 Text('手动输入')
                   .fontSize(16)
                   .fontWeight(FontWeight.Bold)
-                  .fontColor($r('app.color.jet_black'))
+                  .fontColor(AppTheme.TEXT_PRIMARY)
                 Text('已知设备 IP 与端口时直接添加')
                   .fontSize(12)
                   .fontColor($r('app.color.graphite_grey'))
@@ -259,14 +260,14 @@ struct DevicePairing {
               .height(40)
               .fontSize(14)
               .margin({ top: 12 })
-              .backgroundColor($r('app.color.forest_green'))
+              .backgroundColor(AppTheme.BRAND_GREEN)
               .onClick(() => {
                 this.bindManual();
               })
           }
           .padding(16)
-          .backgroundColor(Color.White)
-          .borderRadius(12)
+          .backgroundColor(AppTheme.CARD_BG)
+          .borderRadius(AppTheme.RADIUS_LG)
           .width('100%')
           .margin({ top: 12 })
 
@@ -276,7 +277,7 @@ struct DevicePairing {
               Text('已绑定设备 (' + this.pairedDevices.length + ')')
                 .fontSize(16)
                 .fontWeight(FontWeight.Bold)
-                .fontColor($r('app.color.jet_black'))
+                .fontColor(AppTheme.TEXT_PRIMARY)
                 .width('100%')
 
               ForEach(this.pairedDevices, (item: PairedDevice) => {
@@ -284,7 +285,7 @@ struct DevicePairing {
                   Column() {
                     Text(item.name)
                       .fontSize(15)
-                      .fontColor($r('app.color.jet_black'))
+                      .fontColor(AppTheme.TEXT_PRIMARY)
                       .maxLines(1)
                       .textOverflow({ overflow: TextOverflow.Ellipsis })
                     Text(item.deviceId + ' · 来源 ' + item.source)
@@ -299,21 +300,21 @@ struct DevicePairing {
                   Button('解绑')
                     .fontSize(13)
                     .height(30)
-                    .backgroundColor($r('app.color.graphite_grey'))
+                    .backgroundColor(AppTheme.TEXT_SECONDARY)
                     .onClick(() => {
                       this.unbind(item);
                     })
                 }
                 .width('100%')
                 .padding(12)
-                .backgroundColor($r('app.color.olive_green'))
+                .backgroundColor(AppTheme.PAGE_BG)
                 .borderRadius(8)
                 .margin({ top: 8 })
               }, (item: PairedDevice) => item.deviceId + item.boundAt.toString())
             }
             .padding(16)
-            .backgroundColor(Color.White)
-            .borderRadius(12)
+            .backgroundColor(AppTheme.CARD_BG)
+            .borderRadius(AppTheme.RADIUS_LG)
             .width('100%')
             .margin({ top: 12, bottom: 30 })
           }
@@ -326,6 +327,6 @@ struct DevicePairing {
     }
     .width('100%')
     .height('100%')
-    .backgroundColor($r('app.color.olive_green'))
+    .backgroundColor(AppTheme.PAGE_BG)
   }
 }

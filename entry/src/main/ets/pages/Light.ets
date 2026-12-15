@@ -2,7 +2,10 @@
 // 亮度/色温/开关状态通过 Preferences 持久化，重新进入自动恢复
 import { Server, TcpState } from '../tools/server';
 import { TcpConnectPanel } from './components/TcpConnectPanel';
+import { AppTopBar } from './components/AppTopBar';
+import { RingGauge } from './components/RingGauge';
 import { prefUtil, PrefKeys } from '../tools/PreferencesUtil';
+import { AppTheme } from '../tools/Theme';
 
 @Entry
 @Component
@@ -37,171 +40,253 @@ struct Light {
     prefUtil.setBoolean(PrefKeys.LIGHT_POWER_STATE, this.isOn);
   }
 
+  /** 灯状态文案 */
+  private statusText(): string {
+    return this.isOn ? '灯光已开启' : '灯光已关闭';
+  }
+
+  /** 色温文案 */
+  private temperatureText(): string {
+    return this.temperature > 50 ? '暖光' : '冷光';
+  }
+
   build() {
     Column() {
-      // 顶部标题栏
-      Row() {
-        Image($r('app.media.ic_back')) // 返回图标
-          .width(24)
-          .height(24)
-          .onClick(() => {
-            this.getUIContext().getRouter().back();
-          })
-
-        Text('灯光控制')
-          .fontSize(20)
-          .fontWeight(FontWeight.Bold)
-          .layoutWeight(1)
-          .textAlign(TextAlign.Center)
-
-        Image($r('app.media.ic_more')) // 更多设置图标
-          .width(24)
-          .height(24)
-      }
-      .width('100%')
-      .padding(16)
-
-      // 开关按钮
-      Row() {
-        Toggle({ type: ToggleType.Switch, isOn: this.isOn })
-          .onChange((isOn: boolean) => {
-            this.isOn = isOn;
-            console.log('当前开关状态: ', this.isOn);
-            if (isOn) {
-              this.bright = this.lastBright;
-            } else {
-              this.lastBright = this.bright;
-              this.bright = 0;
-            }
-            this.persistPreferences();
-            // 开关状态改变时发送亮度值
-            this.sendBrightnessValueOverSocket(this.bright);
-          })
-      }
-      .width('100%')
-      .justifyContent(FlexAlign.Center)
-      .margin({ bottom: 30 })
-
-      // 亮度调节
-      Column() {
-        Row() {
-          Image($r('app.media.ic_brightness_low'))
-            .width(20)
-            .height(20)
-            .margin({ right: 1 })
-
-          Slider({
-            value: this.bright,
-            min: 0,
-            max: 100,
-            step: 1,
-            style: SliderStyle.OutSet
-          })
-            .blockColor($r('app.color.forest_green'))
-            .trackColor($r('app.color.light_green'))
-            .selectedColor($r('app.color.forest_green'))
-            .onChange((value: number) => {
-              this.bright = value;
-              this.lastBright = value;
-              this.persistPreferences();
-              // 控制发送频率
-              const currentTime = Date.now();
-              if (currentTime - this.lastSendTime >= this.sendInterval) {
-                this.sendBrightnessValueOverSocket(value);
-                this.lastSendTime = currentTime;
-              }
-            })
-
-          Image($r('app.media.ic_brightness_high'))
-            .width(20)
-            .height(20)
-            .margin({ left: 1 })
+      AppTopBar({
+        title: '灯光控制',
+        subtitle: 'TCP 实时下发',
+        onBack: () => {
+          this.getUIContext().getRouter().back();
         }
-        .width('75%')
-        .alignItems(VerticalAlign.Center)
-
-        Text('亮度: ' + this.bright + '%')
-          .fontSize(14)
-          .fontColor($r('app.color.jet_black'))
-          .margin({ top: 8 })
-      }
-      .padding(16)
-      .backgroundColor(Color.White)
-      .borderRadius(12)
-      .margin({ bottom: 16 })
-      .width('90%')
-
-      // 色温调节
-      Column() {
-        Row() {
-          Image($r('app.media.ic_temp_cold'))
-            .width(20)
-            .height(20)
-            .margin({ right: 1 })
-
-          Slider({
-            value: this.temperature,
-            min: 0,
-            max: 100,
-            step: 1,
-            style: SliderStyle.OutSet
-          })
-            .blockColor($r('app.color.forest_green'))
-            .trackColor($r('app.color.light_green'))
-            .selectedColor($r('app.color.forest_green'))
-            .onChange((value: number) => {
-              this.temperature = value;
-              this.persistPreferences();
-            })
-
-          Image($r('app.media.ic_temp_warm'))
-            .width(20)
-            .height(20)
-            .margin({ left: 1 })
-        }
-        .width('75%')
-        .alignItems(VerticalAlign.Center)
-
-        Text('色温: ' + (this.temperature > 50 ? '暖' : '冷'))
-          .fontSize(14)
-          .fontColor($r('app.color.jet_black'))
-          .margin({ top: 8 })
-      }
-      .padding(16)
-      .backgroundColor(Color.White)
-      .borderRadius(12)
-      .width('90%')
-
-      // TCP 连接面板
-      TcpConnectPanel({
-        server: this.TCP
       })
-      .margin({ top: 12 })
 
-      Text('请输入要发送的信息:')
-        .fontSize(16)
-        .margin({ top: 10 });
-      TextInput({ placeholder: '在这里输入信息' })
-        .width('90%')
-        .height(40)
-        .margin({ top: 10 })
-        .onChange((value: string) => {
-          this.TCP.inputText = value;
-        });
-      Button('发送')
-        .width('40%')
-        .height(40)
-        .margin({ top: 10 })
-        .onClick(() => {
-          this.TCP.sendData();
-        });
-      Text(this.TCP.sendResult)
-        .fontSize(14)
-        .margin({ top: 10 });
+      Scroll() {
+        Column() {
+          // 顶部渐变控制区
+          Column() {
+            Row() {
+              Row() {
+                Image($r('app.media.ic_lamp'))
+                  .width(28)
+                  .height(28)
+                  .fillColor(AppTheme.ON_BRAND)
+              }
+              .width(56)
+              .height(56)
+              .borderRadius(28)
+              .backgroundColor('#33FFFFFF')
+              .justifyContent(FlexAlign.Center)
+
+              Column() {
+                Text('客厅灯')
+                  .fontSize(18)
+                  .fontWeight(FontWeight.Bold)
+                  .fontColor(AppTheme.ON_BRAND)
+
+                Text(this.statusText())
+                  .fontSize(12)
+                  .fontColor(AppTheme.ON_BRAND_MUTED)
+                  .margin({ top: 4 })
+              }
+              .alignItems(HorizontalAlign.Start)
+              .layoutWeight(1)
+              .margin({ left: 14 })
+
+              Toggle({ type: ToggleType.Switch, isOn: this.isOn })
+                .selectedColor(AppTheme.BRAND_GREEN)
+                .switchPointColor(Color.White)
+                .onChange((isOn: boolean) => {
+                  this.isOn = isOn;
+                  if (isOn) {
+                    this.bright = this.lastBright;
+                  } else {
+                    this.lastBright = this.bright;
+                    this.bright = 0;
+                  }
+                  this.persistPreferences();
+                  this.sendBrightnessValueOverSocket(this.bright);
+                })
+            }
+            .width('100%')
+            .alignItems(VerticalAlign.Center)
+
+            // 亮度环形仪表
+            RingGauge({
+              value: this.bright,
+              total: 100,
+              displayText: `${this.bright}%`,
+              caption: '当前亮度',
+              gaugeColor: AppTheme.BRAND_BLUE,
+              gaugeSize: 120
+            })
+            .margin({ top: 18 })
+          }
+          .width('100%')
+          .alignItems(HorizontalAlign.Start)
+          .padding(20)
+          .linearGradient(AppTheme.BRAND_GRADIENT)
+          .borderRadius(AppTheme.RADIUS_LG)
+          .shadow(AppTheme.CARD_SHADOW)
+
+          // 亮度调节
+          Column() {
+            Row() {
+              Image($r('app.media.ic_brightness_low'))
+                .width(20)
+                .height(20)
+                .margin({ right: 4 })
+
+              Slider({
+                value: this.bright,
+                min: 0,
+                max: 100,
+                step: 1,
+                style: SliderStyle.OutSet
+              })
+                .layoutWeight(1)
+                .blockColor(AppTheme.BRAND_BLUE)
+                .trackColor(AppTheme.DIVIDER)
+                .selectedColor(AppTheme.BRAND_BLUE)
+                .onChange((value: number) => {
+                  this.bright = value;
+                  this.lastBright = value;
+                  this.persistPreferences();
+                  // 控制发送频率
+                  const currentTime = Date.now();
+                  if (currentTime - this.lastSendTime >= this.sendInterval) {
+                    this.sendBrightnessValueOverSocket(value);
+                    this.lastSendTime = currentTime;
+                  }
+                })
+
+              Image($r('app.media.ic_brightness_high'))
+                .width(20)
+                .height(20)
+                .margin({ left: 4 })
+            }
+            .width('100%')
+            .alignItems(VerticalAlign.Center)
+
+            Text('亮度: ' + this.bright + '%')
+              .fontSize(13)
+              .fontColor(AppTheme.TEXT_SECONDARY)
+              .margin({ top: 10 })
+          }
+          .width('100%')
+          .padding(16)
+          .backgroundColor(AppTheme.CARD_BG)
+          .borderRadius(AppTheme.RADIUS_LG)
+          .shadow(AppTheme.CARD_SHADOW)
+          .margin({ top: 12 })
+
+          // 色温调节
+          Column() {
+            Row() {
+              Image($r('app.media.ic_temp_cold'))
+                .width(20)
+                .height(20)
+                .margin({ right: 4 })
+
+              Slider({
+                value: this.temperature,
+                min: 0,
+                max: 100,
+                step: 1,
+                style: SliderStyle.OutSet
+              })
+                .layoutWeight(1)
+                .blockColor(AppTheme.BRAND_GREEN)
+                .trackColor(AppTheme.DIVIDER)
+                .selectedColor(AppTheme.BRAND_GREEN)
+                .onChange((value: number) => {
+                  this.temperature = value;
+                  this.persistPreferences();
+                })
+
+              Image($r('app.media.ic_temp_warm'))
+                .width(20)
+                .height(20)
+                .margin({ left: 4 })
+            }
+            .width('100%')
+            .alignItems(VerticalAlign.Center)
+
+            // 冷暖渐变指示条
+            Row()
+              .width('100%')
+              .height(6)
+              .borderRadius(3)
+              .linearGradient({
+                angle: 0,
+                colors: [['#4DA3FF', 0.0], ['#FFB74D', 0.5], ['#FF7043', 1.0]]
+              })
+              .margin({ top: 14 })
+
+            Text('色温: ' + this.temperatureText() + ' (' + this.temperature + '%)')
+              .fontSize(13)
+              .fontColor(AppTheme.TEXT_SECONDARY)
+              .margin({ top: 10 })
+          }
+          .width('100%')
+          .padding(16)
+          .backgroundColor(AppTheme.CARD_BG)
+          .borderRadius(AppTheme.RADIUS_LG)
+          .shadow(AppTheme.CARD_SHADOW)
+          .margin({ top: 12 })
+
+          // 指令下发
+          Column() {
+            Text('发送自定义指令')
+              .fontSize(15)
+              .fontWeight(FontWeight.Medium)
+              .fontColor(AppTheme.TEXT_PRIMARY)
+              .width('100%')
+
+            TextInput({ placeholder: '在这里输入要发送的信息' })
+              .width('100%')
+              .height(42)
+              .fontSize(14)
+              .backgroundColor(AppTheme.CARD_BG_ALT)
+              .borderRadius(AppTheme.RADIUS_SM)
+              .margin({ top: 12 })
+              .onChange((value: string) => {
+                this.TCP.inputText = value;
+              })
+
+            Button('发送')
+              .width('100%')
+              .height(42)
+              .fontSize(15)
+              .backgroundColor(AppTheme.BRAND_BLUE)
+              .fontColor(Color.White)
+              .borderRadius(AppTheme.RADIUS_SM)
+              .margin({ top: 10 })
+              .onClick(() => {
+                this.TCP.sendData();
+              })
+          }
+          .width('100%')
+          .padding(16)
+          .backgroundColor(AppTheme.CARD_BG)
+          .borderRadius(AppTheme.RADIUS_LG)
+          .shadow(AppTheme.CARD_SHADOW)
+          .margin({ top: 12 })
+
+          // TCP 连接面板
+          TcpConnectPanel({
+            server: this.TCP
+          })
+          .margin({ top: 12 })
+        }
+        .width('100%')
+        .padding({ left: 16, right: 16, top: 16, bottom: 24 })
+      }
+      .layoutWeight(1)
+      .width('100%')
     }
     .width('100%')
     .height('100%')
-    .backgroundColor($r('app.color.olive_green')) // 浅绿色背景
+    .backgroundColor(AppTheme.PAGE_BG)
   }
 
   // 发送亮度值的 Socket 信息

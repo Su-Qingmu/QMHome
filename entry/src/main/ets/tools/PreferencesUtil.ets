@@ -28,6 +28,12 @@ export class PrefKeys {
   static readonly PAIRED_DEVICES: string = 'paired_devices';
   /** 场景配置 JSON */
   static readonly SCENE_CONFIGS: string = 'scene_configs';
+  /** 天气缓存城市 */
+  static readonly WEATHER_CITY: string = 'weather_city';
+  /** 天气缓存温度 */
+  static readonly WEATHER_TEMP: string = 'weather_temp';
+  /** 天气缓存湿度 */
+  static readonly WEATHER_HUMIDITY: string = 'weather_humidity';
 }
 
 export class PreferencesUtil {

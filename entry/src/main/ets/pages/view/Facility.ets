@@ -3,6 +3,7 @@ import { BusinessError } from '@kit.BasicServicesKit';
 import { hilog } from '@kit.PerformanceAnalysisKit';
 import { mediaquery, MediaQuery } from '@kit.ArkUI';
 import { AppTheme } from '../../tools/Theme';
+import { WeatherService } from '../../tools/WeatherService';
 
 /** 设备卡片数据模型 */
 class DeviceCardItem {
@@ -73,11 +74,18 @@ export default struct Facility {  // 定义一个名为Facility的组件
 
   aboutToAppear(): void {
     this.setupBreakpoints();
+    this.refreshWeather();
     for (let i = 1; i <= this.devices.length; i++) {
       setTimeout(() => {
         this.revealCount = i;
       }, 60 * i);
     }
+  }
+
+  /** 刷新顶部天气（在线失败时自动回退到缓存） */
+  private async refreshWeather(): Promise<void> {
+    const snapshot = await WeatherService.fetch();
+    this.weatherText = snapshot.displayText();
   }
 
   aboutToDisappear(): void {
@@ -300,6 +308,9 @@ export default struct Facility {  // 定义一个名为Facility的组件
         .padding({ left: 12, right: 14, top: 8, bottom: 8 })
         .borderRadius(AppTheme.RADIUS_PILL)
         .backgroundColor('#33FFFFFF')
+        .onClick(() => {
+          this.refreshWeather();
+        })
       }
       .width('100%')
       .alignItems(VerticalAlign.Center)

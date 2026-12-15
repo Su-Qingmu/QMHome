@@ -1,120 +1,160 @@
-// Smokealarm.ets
-import { BusinessError } from '@kit.BasicServicesKit';
-import { hilog } from '@kit.PerformanceAnalysisKit';
+// Smokealarm.ets — 烟雾报警传感器
 import { SmokePrivacy } from './components/SmokePrivacy';
-import { Server } from  '../tools/server'
+import { TcpConnectPanel } from './components/TcpConnectPanel';
+import { AppTopBar } from './components/AppTopBar';
+import { AppTheme } from '../tools/Theme';
+import { Server, TcpState } from '../tools/server';
 
 @Entry
 @Component
 export default struct Smokealarm {
   @State showSmokeAlert: boolean = false; // 控制弹窗显示
-  @State rece : string = '未连接'
+  @State rece: string = '未连接'
   @State TCP: Server = new Server()
+  private pollTimer: number = -1
+
+  aboutToDisappear(): void {
+    this.stopPolling()
+    this.TCP.setOnStatusChange(null)
+    this.TCP.disconnect()
+  }
+
+  private startPolling(): void {
+    this.stopPolling()
+    this.pollTimer = setInterval(() => {
+      if (this.TCP.connectionStatus === TcpState.CONNECTED) {
+        this.TCP.inputText = '1'
+        this.TCP.sendData()
+        this.rece = this.TCP.mass
+        if (this.TCP.mass === '超标') {
+          this.showSmokeAlert = true
+        }
+      } else {
+        this.stopPolling()
+      }
+    }, 5000)
+  }
+
+  private stopPolling(): void {
+    if (this.pollTimer !== -1) {
+      clearInterval(this.pollTimer)
+      this.pollTimer = -1
+    }
+  }
+
+  /** 传感器状态文案 */
+  private statusText(): string {
+    if (this.rece === '未连接') {
+      return '未连接传感器'
+    }
+    if (this.rece === '超标') {
+      return '检测到烟雾超标'
+    }
+    return '监测正常'
+  }
 
   build() {
     Stack() { // 使用Stack叠加弹窗
       Column() {
-        // 顶部返回按钮和标题
-        Row() {
-          Image($r('app.media.ic_back')) // 返回图标
-            .width(24)
-            .height(24)
-            .margin({ left: 16, right: 16 })
-            .onClick(() => {
-              this.getUIContext().getRouter().back();
-            })
-
-          Text('烟雾报警传感器')
-            .fontSize(20)
-            .fontWeight(FontWeight.Bold)
-            .layoutWeight(1)
-            .textAlign(TextAlign.Center)
-            .margin({ right: 40 }) // 平衡返回按钮的宽度
-        }
-        .width('100%')
-        .padding({ top: 16, bottom: 16 })
-        .backgroundColor(Color.White)
+        AppTopBar({
+          title: '烟雾报警传感器',
+          subtitle: '实时烟雾浓度监测',
+          onBack: () => {
+            this.getUIContext().getRouter().back();
+          }
+        })
 
         // 主要内容区域
-        Column() {
-          // 传感器图片
-          Image($r('app.media.ic_somkebell')) // 传感器图标
-            .width(120)
-            .height(120)
-            .margin({ top: 40, bottom: 20 })
+        Scroll() {
+          Column() {
+            // 传感器状态卡片
+            Column() {
+              Row() {
+                Image($r('app.media.ic_somkebell'))
+                  .width(56)
+                  .height(56)
+                  .fillColor(AppTheme.ON_BRAND)
 
-          // 添加一个测试按钮（实际应由传感器触发）
-          Button('模拟烟雾报警')
-            .width(200)
-            .height(50)
-            .fontSize(18)
-            .onClick(() => {
-              this.showSmokeAlert = true;
-            })
-            .margin({ top: 30 })
+                Column() {
+                  Text('烟雾传感器')
+                    .fontSize(18)
+                    .fontWeight(FontWeight.Bold)
+                    .fontColor(AppTheme.ON_BRAND)
 
-          Text("检测到：" + this.rece)
-            .fontSize(16)
-            .fontColor(Color.Black)
-            .margin({ right: 8 })
-
-          TextInput({ placeholder: '在这里输入 IP 地址' })
-            .width('90%')
-            .height(40)
-            .margin({ top: 10 })
-            .onChange((value: string) => {
-              this.TCP.tcpAddress = value;
-            });
-          Text('请输入目标端口号:')
-            .fontSize(16)
-            .margin({ top: 10 });
-          TextInput({ placeholder: '在这里输入端口号' })
-            .width('90%')
-            .height(40)
-            .margin({ top: 10 })
-            .onChange((value: string) => {
-              const port = parseInt(value, 10);
-              if (!isNaN(port)) {
-                this.TCP.tcpPort = port;
-              } else {
-                console.error('输入的端口号无效');
-              }
-            });
-          Button('连接')
-            .width('40%')
-            .height(40)
-            .margin({ top: 10 })
-            .onClick(async () => { // 将回调函数改为 async 函数
-              this.TCP.TCPServer();
-              let intervalId = setInterval(async () => {
-                if (this.TCP.connectionStatus === '连接到目标设备成功') {
-                  this.TCP.inputText = "1";
-                  this.TCP.sendData();
-                  console.log("发送");
-                  this.rece = this.TCP.mass;
-                  if(this.TCP.mass == '超标'){
-                    this.showSmokeAlert = true;
-                  }
-                } else {
-                  clearInterval(intervalId); // 当连接状态改变时，清除定时器
+                  Text(this.statusText())
+                    .fontSize(13)
+                    .fontColor(AppTheme.ON_BRAND_MUTED)
+                    .margin({ top: 4 })
                 }
-              }, 5000);
-            });
+                .alignItems(HorizontalAlign.Start)
+                .layoutWeight(1)
+                .margin({ left: 14 })
+              }
+              .width('100%')
+              .alignItems(VerticalAlign.Center)
 
+              Row() {
+                Text('实时上报')
+                  .fontSize(13)
+                  .fontColor(AppTheme.ON_BRAND_MUTED)
+                  .layoutWeight(1)
+
+                Text(this.rece)
+                  .fontSize(14)
+                  .fontWeight(FontWeight.Bold)
+                  .fontColor(AppTheme.ON_BRAND)
+              }
+              .width('100%')
+              .margin({ top: 16 })
+            }
+            .width('100%')
+            .alignItems(HorizontalAlign.Start)
+            .padding(20)
+            .linearGradient(AppTheme.BRAND_GRADIENT)
+            .borderRadius(AppTheme.RADIUS_LG)
+            .shadow(AppTheme.CARD_SHADOW)
+
+            // 测试报警按钮
+            Button('模拟烟雾报警')
+              .width('100%')
+              .height(48)
+              .fontSize(16)
+              .backgroundColor(AppTheme.BRAND_BLUE)
+              .fontColor(Color.White)
+              .borderRadius(AppTheme.RADIUS_MD)
+              .margin({ top: 16 })
+              .onClick(() => {
+                this.showSmokeAlert = true;
+              })
+
+            // 连接面板
+            TcpConnectPanel({
+              server: this.TCP,
+              onConnected: () => {
+                this.startPolling()
+              },
+              onDisconnected: () => {
+                this.stopPolling()
+              }
+            })
+            .margin({ top: 12, bottom: 20 })
+          }
+          .width('100%')
+          .padding({ left: 16, right: 16, top: 16 })
         }
+        .layoutWeight(1)
         .width('100%')
-        .height('100%')
-        .justifyContent(FlexAlign.Center)
-        .alignItems(HorizontalAlign.Center)
 
         // 弹窗组件（条件渲染）
         if (this.showSmokeAlert) {
           SmokePrivacy({ showAlert: this.showSmokeAlert })
         }
       }
+      .width('100%')
+      .height('100%')
     }
     .width('100%')
     .height('100%')
-    .backgroundColor($r('app.color.olive_green')) // 浅绿色背景
+    .backgroundColor(AppTheme.PAGE_BG)
   }
 }

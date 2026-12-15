@@ -2,6 +2,7 @@
 // 创建 条件-动作 自动化规则（如 "温度 > 30°C 时关灯"）
 // 规则由 Environment 页收到温湿度数据时经 evaluateSceneRules 评估执行
 import { SceneRule, loadSceneRules, saveSceneRules, nextSceneRuleId, SceneCondType, SceneActionType } from '../tools/AppModels';
+import { AppTheme } from '../tools/Theme';
 
 /** 条件选项显示文本 */
 const COND_LABELS: string[] = ['温度高于', '温度低于', '湿度高于', '湿度低于'];
@@ -168,7 +169,7 @@ struct SceneConfig {
               Text('新建自动化规则')
                 .fontSize(16)
                 .fontWeight(FontWeight.Bold)
-                .fontColor($r('app.color.jet_black'))
+                .fontColor(AppTheme.TEXT_PRIMARY)
                 .width('100%')
 
               TextInput({ placeholder: '规则名称（如：温度过高自动关灯）' })
@@ -189,7 +190,7 @@ struct SceneConfig {
                 Select(COND_SELECT_OPTIONS)
                   .selected(this.newCondIndex)
                   .value(COND_LABELS[this.newCondIndex])
-                  .fontColor($r('app.color.jet_black'))
+                  .fontColor(AppTheme.TEXT_PRIMARY)
                   .font({ size: 14 })
                   .layoutWeight(1)
                   .onSelect((index: number) => {
@@ -218,7 +219,7 @@ struct SceneConfig {
               Select(ACTION_SELECT_OPTIONS)
                 .selected(this.newActionIndex)
                 .value(ACTION_LABELS[this.newActionIndex])
-                .fontColor($r('app.color.jet_black'))
+                .fontColor(AppTheme.TEXT_PRIMARY)
                 .font({ size: 14 })
                 .width('100%')
                 .margin({ top: 8 })
@@ -241,7 +242,7 @@ struct SceneConfig {
                   .fontSize(14)
                   .height(38)
                   .layoutWeight(1)
-                  .backgroundColor($r('app.color.graphite_grey'))
+                  .backgroundColor(AppTheme.TEXT_SECONDARY)
                   .onClick(() => {
                     this.isAdding = false;
                   })
@@ -251,7 +252,7 @@ struct SceneConfig {
                   .height(38)
                   .layoutWeight(1)
                   .margin({ left: 12 })
-                  .backgroundColor($r('app.color.forest_green'))
+                  .backgroundColor(AppTheme.BRAND_GREEN)
                   .onClick(() => {
                     this.addRule();
                   })
@@ -260,8 +261,8 @@ struct SceneConfig {
               .margin({ top: 14 })
             }
             .padding(16)
-            .backgroundColor(Color.White)
-            .borderRadius(12)
+            .backgroundColor(AppTheme.CARD_BG)
+            .borderRadius(AppTheme.RADIUS_LG)
             .width('100%')
           }
 
@@ -278,8 +279,8 @@ struct SceneConfig {
             }
             .width('100%')
             .padding(40)
-            .backgroundColor(Color.White)
-            .borderRadius(12)
+            .backgroundColor(AppTheme.CARD_BG)
+            .borderRadius(AppTheme.RADIUS_LG)
           }
 
           ForEach(this.rules, (rule: SceneRule) => {
@@ -289,7 +290,7 @@ struct SceneConfig {
                   Text(rule.name)
                     .fontSize(15)
                     .fontWeight(FontWeight.Bold)
-                    .fontColor($r('app.color.jet_black'))
+                    .fontColor(AppTheme.TEXT_PRIMARY)
                     .maxLines(1)
                     .textOverflow({ overflow: TextOverflow.Ellipsis })
                   Text('当 ' + this.condLabel(rule) + ' → ' + this.actionLabel(rule))
@@ -313,7 +314,7 @@ struct SceneConfig {
                 Button('删除')
                   .fontSize(12)
                   .height(28)
-                  .backgroundColor($r('app.color.graphite_grey'))
+                  .backgroundColor(AppTheme.TEXT_SECONDARY)
                   .onClick(() => {
                     this.deleteRule(rule);
                   })
@@ -322,8 +323,8 @@ struct SceneConfig {
               .margin({ top: 4 })
             }
             .padding(16)
-            .backgroundColor(Color.White)
-            .borderRadius(12)
+            .backgroundColor(AppTheme.CARD_BG)
+            .borderRadius(AppTheme.RADIUS_LG)
             .width('100%')
             .margin({ top: 12 })
           }, (rule: SceneRule) => rule.id.toString() + (rule.enabled ? '1' : '0'))
@@ -336,6 +337,6 @@ struct SceneConfig {
     }
     .width('100%')
     .height('100%')
-    .backgroundColor($r('app.color.olive_green'))
+    .backgroundColor(AppTheme.PAGE_BG)
   }
 }

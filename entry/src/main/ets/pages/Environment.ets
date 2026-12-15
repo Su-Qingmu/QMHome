@@ -2,9 +2,14 @@
 // TCP 实时数据联动 + 温湿度趋势图（Canvas 自绘）+ 场景自动化规则评估
 import { Server, TcpState, IoTDeviceData } from '../tools/server'
 import { TcpConnectPanel } from './components/TcpConnectPanel'
+import { AppTopBar } from './components/AppTopBar'
+import { RingGauge } from './components/RingGauge'
 import { evaluateSceneRules } from '../tools/AppModels'
+import { AppTheme } from '../tools/Theme'
 
 const MAX_HISTORY = 30; // 趋势图最多保留 30 个采样点
+const COLOR_TEMP = '#00C853'; // 温度曲线色（与主题一致）
+const COLOR_HUMIDITY = '#007AFF'; // 湿度曲线色（与主题一致）
 
 @Entry
 @Component
@@ -71,6 +76,12 @@ export default struct Environment {
     }
   }
 
+  /** 温度环的量程（-20 ~ 60 摄氏度） */
+  private tempGaugeValue(): number {
+    const shifted = this.indoorTemp + 20
+    return Math.min(80, Math.max(0, shifted))
+  }
+
   // ==================== 趋势图绘制 ====================
 
   private drawChart(): void {
@@ -83,7 +94,7 @@ export default struct Environment {
     ctx.clearRect(0, 0, width, height)
 
     // 网格
-    ctx.strokeStyle = '#33228B22'
+    ctx.strokeStyle = '#22228844'
     ctx.lineWidth = 0.5
     for (let i = 1; i < 4; i++) {
       const y = height * i / 4
@@ -93,8 +104,8 @@ export default struct Environment {
       ctx.stroke()
     }
 
-    this.drawSeries(ctx, width, height, this.historyTemp, '#228B22')
-    this.drawSeries(ctx, width, height, this.historyHumidity, '#1E90FF')
+    this.drawSeries(ctx, width, height, this.historyTemp, COLOR_TEMP)
+    this.drawSeries(ctx, width, height, this.historyHumidity, COLOR_HUMIDITY)
   }
 
   private drawSeries(ctx: CanvasRenderingContext2D, width: number, height: number,
@@ -136,203 +147,180 @@ export default struct Environment {
 
   build() {
     Column() {
-      // 顶部标题栏
-      Row() {
-        Image($r('app.media.ic_back'))
-          .width(24)
-          .height(24)
-          .margin({ right: 12 })
-          .onClick(() => {
-            this.getUIContext().getRouter().back()
-          })
-        Text('环境监测')
-          .fontSize(20)
-          .fontWeight(FontWeight.Bold)
-          .fontColor(Color.Black)
-      }
-      .width('100%')
-      .padding(16)
-      .justifyContent(FlexAlign.Start)
+      AppTopBar({
+        title: '环境监测',
+        subtitle: '温湿度实时上报',
+        onBack: () => {
+          this.getUIContext().getRouter().back()
+        }
+      })
 
       Scroll() {
         Column() {
-          // 温湿度卡片 - 居中占25%
-          Column() {
-            // 温度显示
-            Row() {
-              Image($r('app.media.ic_temperature'))
-                .width(30)
-                .height(30)
-                .margin({ right: 8 })
-              Column() {
-                Text('实时温度')
-                  .fontSize(14)
-                  .fontColor($r('app.color.jet_black'))
-                Text(`${this.indoorTemp}°C`)
-                  .fontSize(20)
-                  .fontWeight(FontWeight.Bold)
-                  .fontColor($r('app.color.dark_green'))
-              }
-            }
-            .margin({ bottom: 12 })
+          // 温湿度环形仪表
+          Row() {
+            RingGauge({
+              value: this.tempGaugeValue(),
+              total: 80,
+              displayText: `${this.indoorTemp}°C`,
+              caption: '实时温度',
+              gaugeColor: AppTheme.BRAND_GREEN
+            })
 
-            // 湿度显示
-            Row() {
-              Image($r('app.media.ic_humidity'))
-                .width(30)
-                .height(30)
-                .margin({ right: 8 })
-              Column() {
-                Text('实时湿度')
-                  .fontSize(14)
-                  .fontColor($r('app.color.jet_black'))
-                Text(`${this.indoorHumidity}%`)
-                  .fontSize(20)
-                  .fontWeight(FontWeight.Bold)
-                  .fontColor($r('app.color.dark_green'))
-              }
-            }
+            RingGauge({
+              value: this.indoorHumidity,
+              total: 100,
+              displayText: `${this.indoorHumidity}%`,
+              caption: '实时湿度',
+              gaugeColor: AppTheme.BRAND_BLUE
+            })
           }
-          .width('90%')
-          .height(160)
-          .justifyContent(FlexAlign.Center)
-          .alignItems(HorizontalAlign.Center)
-          .backgroundColor(Color.White)
-          .borderRadius(12)
-          .margin({ top: 8 })
+          .width('100%')
+          .justifyContent(FlexAlign.SpaceEvenly)
+          .padding(16)
+          .backgroundColor(AppTheme.CARD_BG)
+          .borderRadius(AppTheme.RADIUS_LG)
+          .shadow(AppTheme.CARD_SHADOW)
+          .margin({ top: 16 })
 
           // 温湿度趋势图
           Column() {
-            Text('温湿度趋势（最近 ' + this.historyTemp.length + ' 次）')
-              .fontSize(14)
-              .fontWeight(FontWeight.Bold)
-              .fontColor($r('app.color.jet_black'))
-              .margin({ bottom: 8 })
+            Row() {
+              Text('温湿度趋势')
+                .fontSize(15)
+                .fontWeight(FontWeight.Bold)
+                .fontColor(AppTheme.TEXT_PRIMARY)
+                .layoutWeight(1)
+
+              Text(`${this.historyTemp.length} 次采样`)
+                .fontSize(12)
+                .fontColor(AppTheme.TEXT_TERTIARY)
+            }
+            .width('100%')
+            .margin({ bottom: 10 })
 
             Canvas(this.chartCtx)
               .width('100%')
-              .height(120)
+              .height(130)
               .onReady(() => {
                 this.drawChart()
               })
 
             Row() {
               Row() {
-                Row().width(8).height(8).borderRadius(4).backgroundColor('#228B22').margin({ right: 4 })
+                Row().width(8).height(8).borderRadius(4).backgroundColor(COLOR_TEMP).margin({ right: 4 })
                 Text('温度°C')
                   .fontSize(12)
-                  .fontColor($r('app.color.jet_black'))
+                  .fontColor(AppTheme.TEXT_SECONDARY)
               }
               .margin({ right: 16 })
 
               Row() {
-                Row().width(8).height(8).borderRadius(4).backgroundColor('#1E90FF').margin({ right: 4 })
+                Row().width(8).height(8).borderRadius(4).backgroundColor(COLOR_HUMIDITY).margin({ right: 4 })
                 Text('湿度%')
                   .fontSize(12)
-                  .fontColor($r('app.color.jet_black'))
+                  .fontColor(AppTheme.TEXT_SECONDARY)
               }
             }
-            .margin({ top: 8 })
+            .width('100%')
+            .margin({ top: 10 })
           }
-          .width('90%')
+          .width('100%')
           .padding(16)
-          .backgroundColor(Color.White)
-          .borderRadius(12)
+          .backgroundColor(AppTheme.CARD_BG)
+          .borderRadius(AppTheme.RADIUS_LG)
+          .shadow(AppTheme.CARD_SHADOW)
           .margin({ top: 12 })
 
           // 环境数据列表
-          Column() {
-            // 室内环境
+          Row() {
             Column() {
               Text('室内环境')
-                .fontSize(18)
+                .fontSize(15)
                 .fontWeight(FontWeight.Bold)
-                .fontColor(Color.White)
-                .margin({ bottom: 8 })
+                .fontColor(AppTheme.TEXT_PRIMARY)
+                .width('100%')
+                .margin({ bottom: 10 })
 
               Row() {
-                Text('温度:')
-                  .fontSize(16)
-                  .fontColor(Color.White)
-                  .margin({ right: 8 })
+                Text('温度')
+                  .fontSize(13)
+                  .fontColor(AppTheme.TEXT_SECONDARY)
+                  .layoutWeight(1)
                 Text(`${this.indoorTemp}°C`)
-                  .fontSize(16)
+                  .fontSize(15)
                   .fontWeight(FontWeight.Bold)
-                  .fontColor(Color.White)
+                  .fontColor(AppTheme.BRAND_GREEN)
               }
-              .margin({ bottom: 4 })
+              .width('100%')
+              .margin({ bottom: 8 })
 
               Row() {
-                Text('湿度:')
-                  .fontSize(16)
-                  .fontColor(Color.White)
-                  .margin({ right: 8 })
+                Text('湿度')
+                  .fontSize(13)
+                  .fontColor(AppTheme.TEXT_SECONDARY)
+                  .layoutWeight(1)
                 Text(`${this.indoorHumidity}%`)
-                  .fontSize(16)
+                  .fontSize(15)
                   .fontWeight(FontWeight.Bold)
-                  .fontColor(Color.White)
+                  .fontColor(AppTheme.BRAND_BLUE)
               }
+              .width('100%')
             }
-            .width('100%')
-            .padding(16)
-            .backgroundColor($r('app.color.dark_green'))
-            .borderRadius(12)
-            .margin({ top: 12 })
+            .layoutWeight(1)
+            .padding(14)
+            .backgroundColor(AppTheme.CARD_BG)
+            .borderRadius(AppTheme.RADIUS_LG)
+            .shadow(AppTheme.CARD_SHADOW)
 
-            // 室外环境
+            Blank().width(10)
+
             Column() {
               Text('室外环境')
-                .fontSize(18)
+                .fontSize(15)
                 .fontWeight(FontWeight.Bold)
-                .fontColor(Color.White)
-                .margin({ bottom: 8 })
+                .fontColor(AppTheme.TEXT_PRIMARY)
+                .width('100%')
+                .margin({ bottom: 10 })
 
               Row() {
-                Text('温度:')
-                  .fontSize(16)
-                  .fontColor(Color.White)
-                  .margin({ right: 8 })
+                Text('温度')
+                  .fontSize(13)
+                  .fontColor(AppTheme.TEXT_SECONDARY)
+                  .layoutWeight(1)
                 Text(`${this.outdoorTemp}°C`)
-                  .fontSize(16)
+                  .fontSize(15)
                   .fontWeight(FontWeight.Bold)
-                  .fontColor(Color.White)
+                  .fontColor(AppTheme.TEXT_PRIMARY)
               }
-              .margin({ bottom: 4 })
+              .width('100%')
+              .margin({ bottom: 8 })
 
               Row() {
-                Text('湿度:')
-                  .fontSize(16)
-                  .fontColor(Color.White)
-                  .margin({ right: 8 })
-                Text(`${this.outdoorHumidity}%`)
-                  .fontSize(16)
-                  .fontWeight(FontWeight.Bold)
-                  .fontColor(Color.White)
-              }
-
-              Row() {
-                Text('空气质量:')
-                  .fontSize(16)
-                  .fontColor(Color.White)
-                  .margin({ right: 8 })
+                Text('空气质量')
+                  .fontSize(13)
+                  .fontColor(AppTheme.TEXT_SECONDARY)
+                  .layoutWeight(1)
                 Text('良好')
-                  .fontSize(16)
+                  .fontSize(15)
                   .fontWeight(FontWeight.Bold)
-                  .fontColor(Color.Green)
+                  .fontColor(AppTheme.STATUS_ONLINE)
               }
-              .margin({ top: 4 })
+              .width('100%')
             }
-            .width('100%')
-            .padding(16)
-            .backgroundColor($r('app.color.dark_green'))
-            .borderRadius(12)
-            .margin({ top: 12 })
+            .layoutWeight(1)
+            .padding(14)
+            .backgroundColor(AppTheme.CARD_BG)
+            .borderRadius(AppTheme.RADIUS_LG)
+            .shadow(AppTheme.CARD_SHADOW)
           }
-          .width('90%')
+          .width('100%')
+          .margin({ top: 12 })
 
           Text('最近上报: ' + this.rece)
             .fontSize(12)
-            .fontColor($r('app.color.jet_black'))
+            .fontColor(AppTheme.TEXT_TERTIARY)
+            .width('100%')
             .margin({ top: 12 })
 
           // TCP 连接面板
@@ -348,13 +336,14 @@ export default struct Environment {
           })
           .margin({ top: 12, bottom: 20 })
         }
+        .width('100%')
+        .padding({ left: 16, right: 16 })
       }
       .layoutWeight(1)
-      .align(Alignment.Top)
+      .width('100%')
     }
     .width('100%')
     .height('100%')
-    .backgroundColor($r('app.color.olive_green'))
-    .alignItems(HorizontalAlign.Center)
+    .backgroundColor(AppTheme.PAGE_BG)
   }
 }

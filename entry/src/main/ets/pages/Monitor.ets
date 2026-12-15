@@ -2,6 +2,8 @@
 // 摄像头区 + 开锁记录（TCP 回调动态刷新）
 import { Server, TcpState, IoTDeviceData } from '../tools/server'
 import { TcpConnectPanel } from './components/TcpConnectPanel'
+import { AppTopBar } from './components/AppTopBar'
+import { AppTheme } from '../tools/Theme'
 
 const MAX_RECORDS = 50; // 最多保留 50 条开锁记录
 
@@ -94,130 +96,158 @@ export default struct Monitors {
     }
   }
 
+  /** 门锁状态文案 */
+  private lockStateText(): string {
+    if (this.lockRecords.length === 0) {
+      return '等待设备上报'
+    }
+    return this.lockRecords[0].result === '成功' ? '最近一次开锁成功' : '最近一次开锁失败'
+  }
+
   build() {
     Column() {
-      // 顶部标题栏
-      Row() {
-        Image($r('app.media.ic_back'))
-          .width(24)
-          .height(24)
-          .margin({ right: 12 })
-          .onClick(() => {
-            this.getUIContext().getRouter().back()
-          })
-        Text('门锁监控')
-          .fontSize(20)
-          .fontWeight(FontWeight.Bold)
-          .fontColor(Color.Black)
-      }
-      .width('100%')
-      .padding(16)
-      .justifyContent(FlexAlign.Start)
-
-      // 顶部摄像头画面
-      Stack() {
-        Image(this.cameraImage)
-          .width('100%')
-          .height('100%')
-          .objectFit(ImageFit.Cover)
-
-        Text('实时监控中...')
-          .fontSize(12)
-          .fontColor(Color.White)
-          .backgroundColor('#66000000')
-          .padding(5)
-          .borderRadius(10)
-          .margin(10)
-          .align(Alignment.TopStart)
-      }
-      .height('20%')
-      .width('100%')
-      .margin({ bottom: 10 })
-
-      // 开锁记录
-      Column() {
-        Row() {
-          Text('开锁记录')
-            .fontSize(16)
-            .fontWeight(FontWeight.Bold)
-            .fontColor($r('app.color.jet_black'))
-            .layoutWeight(1)
-          Text(this.lockRecords.length + ' 条')
-            .fontSize(12)
-            .fontColor($r('app.color.jet_black'))
-        }
-        .width('100%')
-        .margin({ bottom: 8 })
-
-        if (this.lockRecords.length === 0) {
-          Text('暂无开锁记录，连接设备后自动刷新')
-            .fontSize(13)
-            .fontColor(Color.Gray)
-            .margin({ top: 20, bottom: 20 })
-        } else {
-          List({ space: 8 }) {
-            ForEach(this.lockRecords, (item: LockRecord, index: number) => {
-              ListItem() {
-                Row() {
-                  // 开锁方式
-                  Text(item.method)
-                    .width('30%')
-                    .textAlign(TextAlign.Start)
-                    .fontSize(14)
-                    .fontColor($r('app.color.jet_black'))
-
-                  // 开锁结果
-                  Text(item.result)
-                    .width('30%')
-                    .textAlign(TextAlign.Center)
-                    .fontSize(14)
-                    .fontColor(item.result === '成功' ? '#00A000' : '#E00000')
-
-                  // 开锁时间
-                  Text(item.time)
-                    .width('40%')
-                    .textAlign(TextAlign.End)
-                    .fontSize(12)
-                    .fontColor($r('app.color.jet_black'))
-                }
-                .width('100%')
-                .padding(10)
-                .backgroundColor('#F5F5F5')
-                .borderRadius(8)
-              }
-            }, (item: LockRecord, index: number) => item.time + '_' + index.toString())
-          }
-          .width('100%')
-          .height(200)
-          .scrollBar(BarState.Off)
-        }
-      }
-      .width('90%')
-      .padding(12)
-      .backgroundColor(Color.White)
-      .borderRadius(12)
-
-      Text('最近上报: ' + this.rece)
-        .fontSize(12)
-        .fontColor($r('app.color.jet_black'))
-        .margin({ top: 10 })
-
-      // TCP 连接面板
-      TcpConnectPanel({
-        server: this.TCP,
-        onConnected: () => {
-          this.startPolling()
-          this.TCP.sendData('1')
-        },
-        onDisconnected: () => {
-          this.stopPolling()
+      AppTopBar({
+        title: '门锁监控',
+        subtitle: '实时画面与开锁记录',
+        onBack: () => {
+          this.getUIContext().getRouter().back()
         }
       })
-      .margin({ top: 10, bottom: 20 })
+
+      Scroll() {
+        Column() {
+          // 顶部摄像头画面
+          Stack() {
+            Image(this.cameraImage)
+              .width('100%')
+              .height('100%')
+              .objectFit(ImageFit.Cover)
+              .fillColor(AppTheme.BRAND_BLUE)
+
+            Row() {
+              Row()
+                .width(8)
+                .height(8)
+                .borderRadius(4)
+                .backgroundColor(AppTheme.STATUS_ONLINE)
+                .margin({ right: 6 })
+              Text('实时监控中')
+                .fontSize(12)
+                .fontColor(Color.White)
+            }
+            .padding({ left: 10, right: 12, top: 6, bottom: 6 })
+            .borderRadius(AppTheme.RADIUS_PILL)
+            .backgroundColor('#66000000')
+            .margin(10)
+            .align(Alignment.TopStart)
+          }
+          .height(200)
+          .width('100%')
+          .borderRadius(AppTheme.RADIUS_LG)
+          .clip(true)
+          .shadow(AppTheme.CARD_SHADOW)
+
+          // 开锁记录
+          Column() {
+            Row() {
+              Text('开锁记录')
+                .fontSize(16)
+                .fontWeight(FontWeight.Bold)
+                .fontColor(AppTheme.TEXT_PRIMARY)
+                .layoutWeight(1)
+              Text(this.lockRecords.length + ' 条')
+                .fontSize(12)
+                .fontColor(AppTheme.TEXT_TERTIARY)
+            }
+            .width('100%')
+            .margin({ bottom: 10 })
+
+            Text(this.lockStateText())
+              .fontSize(12)
+              .fontColor(AppTheme.TEXT_SECONDARY)
+              .width('100%')
+              .margin({ bottom: 10 })
+
+            if (this.lockRecords.length === 0) {
+              Text('暂无开锁记录，连接设备后自动刷新')
+                .fontSize(13)
+                .fontColor(AppTheme.TEXT_TERTIARY)
+                .width('100%')
+                .padding({ top: 24, bottom: 24 })
+                .textAlign(TextAlign.Center)
+            } else {
+              List({ space: 8 }) {
+                ForEach(this.lockRecords, (item: LockRecord, index: number) => {
+                  ListItem() {
+                    Row() {
+                      // 开锁方式
+                      Text(item.method)
+                        .width('30%')
+                        .textAlign(TextAlign.Start)
+                        .fontSize(14)
+                        .fontColor(AppTheme.TEXT_PRIMARY)
+
+                      // 开锁结果
+                      Text(item.result)
+                        .width('30%')
+                        .textAlign(TextAlign.Center)
+                        .fontSize(14)
+                        .fontWeight(FontWeight.Medium)
+                        .fontColor(item.result === '成功' ? AppTheme.STATUS_ONLINE : AppTheme.STATUS_ERROR)
+
+                      // 开锁时间
+                      Text(item.time)
+                        .width('40%')
+                        .textAlign(TextAlign.End)
+                        .fontSize(12)
+                        .fontColor(AppTheme.TEXT_TERTIARY)
+                    }
+                    .width('100%')
+                    .padding(10)
+                    .backgroundColor(AppTheme.CARD_BG_ALT)
+                    .borderRadius(AppTheme.RADIUS_SM)
+                  }
+                }, (item: LockRecord, index: number) => item.time + '_' + index.toString())
+              }
+              .width('100%')
+              .height(220)
+              .scrollBar(BarState.Off)
+            }
+          }
+          .width('100%')
+          .padding(16)
+          .backgroundColor(AppTheme.CARD_BG)
+          .borderRadius(AppTheme.RADIUS_LG)
+          .shadow(AppTheme.CARD_SHADOW)
+          .margin({ top: 12 })
+
+          Text('最近上报: ' + this.rece)
+            .fontSize(12)
+            .fontColor(AppTheme.TEXT_TERTIARY)
+            .width('100%')
+            .margin({ top: 12 })
+
+          // TCP 连接面板
+          TcpConnectPanel({
+            server: this.TCP,
+            onConnected: () => {
+              this.startPolling()
+              this.TCP.sendData('1')
+            },
+            onDisconnected: () => {
+              this.stopPolling()
+            }
+          })
+          .margin({ top: 12, bottom: 20 })
+        }
+        .width('100%')
+        .padding({ left: 16, right: 16, top: 16 })
+      }
+      .layoutWeight(1)
+      .width('100%')
     }
     .width('100%')
     .height('100%')
-    .backgroundColor($r('app.color.olive_green'))
-    .alignItems(HorizontalAlign.Center)
+    .backgroundColor(AppTheme.PAGE_BG)
   }
 }

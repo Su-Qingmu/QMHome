@@ -7,6 +7,7 @@ import { server, IoTDeviceData } from '../tools/server';
 import { esp32BleService, BtDevice } from '../tools/Bluetooth';
 import { ensureBluetoothPermission } from '../tools/PermissionHelper';
 import { addPairedDevice, PairedDevice } from '../tools/AppModels';
+import { AppTheme } from '../tools/Theme';
 
 const TAG = 'DeviceDiscovery';
 const UDP_DISCOVER_MESSAGE = 'DISCOVER_IOT';
@@ -164,14 +165,14 @@ struct DeviceDiscovery {
               Text('局域网设备发现 (UDP)')
                 .fontSize(16)
                 .fontWeight(FontWeight.Bold)
-                .fontColor($r('app.color.jet_black'))
+                .fontColor(AppTheme.TEXT_PRIMARY)
                 .layoutWeight(1)
 
               if (this.isUdpScanning) {
                 Button('停止')
                   .fontSize(13)
                   .height(32)
-                  .backgroundColor($r('app.color.graphite_grey'))
+                  .backgroundColor(AppTheme.TEXT_SECONDARY)
                   .onClick(() => {
                     this.stopUdpScan();
                   })
@@ -179,7 +180,7 @@ struct DeviceDiscovery {
                 Button('开始发现')
                   .fontSize(13)
                   .height(32)
-                  .backgroundColor($r('app.color.forest_green'))
+                  .backgroundColor(AppTheme.BRAND_GREEN)
                   .onClick(() => {
                     this.startUdpScan();
                   })
@@ -204,7 +205,7 @@ struct DeviceDiscovery {
                 Column() {
                   Text(item.deviceName)
                     .fontSize(15)
-                    .fontColor($r('app.color.jet_black'))
+                    .fontColor(AppTheme.TEXT_PRIMARY)
                   Text('数据字段 ' + item.data.length + ' 个')
                     .fontSize(12)
                     .fontColor($r('app.color.graphite_grey'))
@@ -215,21 +216,21 @@ struct DeviceDiscovery {
                 Button('绑定')
                   .fontSize(13)
                   .height(30)
-                  .backgroundColor($r('app.color.forest_green'))
+                  .backgroundColor(AppTheme.BRAND_GREEN)
                   .onClick(() => {
                     this.bindUdpDevice(item);
                   })
               }
               .width('100%')
               .padding(12)
-              .backgroundColor($r('app.color.olive_green'))
+              .backgroundColor(AppTheme.PAGE_BG)
               .borderRadius(8)
               .margin({ top: 8 })
             }, (item: IoTDeviceData) => item.deviceName + item.timestamp.toString())
           }
           .padding(16)
-          .backgroundColor(Color.White)
-          .borderRadius(12)
+          .backgroundColor(AppTheme.CARD_BG)
+          .borderRadius(AppTheme.RADIUS_LG)
           .width('100%')
 
           // BLE 蓝牙扫描
@@ -238,14 +239,14 @@ struct DeviceDiscovery {
               Text('蓝牙设备扫描 (BLE)')
                 .fontSize(16)
                 .fontWeight(FontWeight.Bold)
-                .fontColor($r('app.color.jet_black'))
+                .fontColor(AppTheme.TEXT_PRIMARY)
                 .layoutWeight(1)
 
               if (this.isBleScanning) {
                 Button('停止')
                   .fontSize(13)
                   .height(32)
-                  .backgroundColor($r('app.color.graphite_grey'))
+                  .backgroundColor(AppTheme.TEXT_SECONDARY)
                   .onClick(() => {
                     this.stopBleScan();
                   })
@@ -253,7 +254,7 @@ struct DeviceDiscovery {
                 Button('开始扫描')
                   .fontSize(13)
                   .height(32)
-                  .backgroundColor($r('app.color.forest_green'))
+                  .backgroundColor(AppTheme.BRAND_GREEN)
                   .onClick(() => {
                     this.startBleScan();
                   })
@@ -279,7 +280,7 @@ struct DeviceDiscovery {
                 Column() {
                   Text(item.deviceName)
                     .fontSize(15)
-                    .fontColor($r('app.color.jet_black'))
+                    .fontColor(AppTheme.TEXT_PRIMARY)
                     .maxLines(1)
                     .textOverflow({ overflow: TextOverflow.Ellipsis })
                   Text('信号强度: ' + item.rssi + ' dBm')
@@ -292,14 +293,14 @@ struct DeviceDiscovery {
                 Button('去配网')
                   .fontSize(13)
                   .height(30)
-                  .backgroundColor($r('app.color.forest_green'))
+                  .backgroundColor(AppTheme.BRAND_GREEN)
                   .onClick(() => {
                     this.gotoProvision();
                   })
               }
               .width('100%')
               .padding(12)
-              .backgroundColor($r('app.color.olive_green'))
+              .backgroundColor(AppTheme.PAGE_BG)
               .borderRadius(8)
               .margin({ top: 8 })
               .onClick(() => {
@@ -308,8 +309,8 @@ struct DeviceDiscovery {
             }, (item: BtDevice) => item.deviceId)
           }
           .padding(16)
-          .backgroundColor(Color.White)
-          .borderRadius(12)
+          .backgroundColor(AppTheme.CARD_BG)
+          .borderRadius(AppTheme.RADIUS_LG)
           .width('100%')
           .margin({ top: 16 })
         }
@@ -321,6 +322,6 @@ struct DeviceDiscovery {
     }
     .width('100%')
     .height('100%')
-    .backgroundColor($r('app.color.olive_green'))
+    .backgroundColor(AppTheme.PAGE_BG)
   }
 }
