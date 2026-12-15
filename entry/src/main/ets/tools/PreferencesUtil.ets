@@ -34,6 +34,8 @@ export class PrefKeys {
   static readonly WEATHER_TEMP: string = 'weather_temp';
   /** 天气缓存湿度 */
   static readonly WEATHER_HUMIDITY: string = 'weather_humidity';
+  /** 设备卡片排序（key 数组 JSON） */
+  static readonly DEVICE_ORDER: string = 'device_order';
 }
 
 export class PreferencesUtil {
